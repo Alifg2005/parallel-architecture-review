@@ -1,0 +1,256 @@
+import type { QuizQuestion } from '../../schema';
+
+export const quiz: QuizQuestion[] = [
+  {
+    id: 'l08-q01',
+    topic: 'Race conditions',
+    prompt: 'Which statement defines a race condition?',
+    options: [
+      'Two threads wait for each other forever',
+      'Threads always execute in the order they were created',
+      'Multiple threads access and modify shared data at the same time, giving unpredictable results',
+      'The compiler rejects code that uses shared variables',
+    ],
+    answer: 2,
+    explanation: 'A race condition means the result depends on thread timing because shared data is modified without synchronisation. Waiting forever describes deadlock.',
+  },
+  {
+    id: 'l08-q02',
+    topic: 'Finding races',
+    prompt: 'Which variables are involved in race conditions in this loop?',
+    code: `double x, pi = 0.0;
+#pragma omp parallel for
+for (long k = 0; k < steps; k++) {
+    x = (k + 0.5) * width;
+    pi += 4.0 / (1.0 + x * x);
+}`,
+    options: ['Both `x` and `pi`', 'Only `pi`', 'Only `k`', 'None, because `parallel for` makes every variable private'],
+    answer: 0,
+    explanation: '`x` is a shared temporary that threads overwrite, and `pi` is a shared accumulator. Only the loop index `k` is private by default.',
+  },
+  {
+    id: 'l08-q03',
+    topic: 'Race conditions',
+    prompt: 'Why is `pi += value;` unsafe when executed by several threads on a shared `pi`?',
+    options: [
+      'Floating-point addition is not allowed in parallel regions',
+      'A double variable cannot be shared between threads',
+      'OpenMP does not support the `+=` operator',
+      'It is a read-modify-write: two threads can read the same old value, so one update is lost',
+    ],
+    answer: 3,
+    explanation: 'The statement reads, adds and writes back. Interleaving those steps between threads loses updates.',
+  },
+  {
+    id: 'l08-q04',
+    topic: 'critical',
+    prompt: 'What does `#pragma omp critical` guarantee?',
+    options: [
+      'All threads execute the block at the same time',
+      'Only one thread at a time executes the block',
+      'The block is executed exactly once in total',
+      'The block is executed only by the master thread',
+    ],
+    answer: 1,
+    explanation: 'Every thread still executes the block, but one at a time. "Exactly once" describes `single`, and "master only" describes `master`.',
+  },
+  {
+    id: 'l08-q05',
+    topic: 'critical',
+    prompt: 'The critical-section version of the π program was correct but took about 0.44 s, versus about 0.003 s serially. Why?',
+    options: [
+      'Every iteration enters the critical section, so the threads mostly wait for one another to release the lock',
+      'A critical section disables the processor caches',
+      'A new thread is created for every iteration',
+      'The compiler cannot optimise double-precision code',
+    ],
+    answer: 0,
+    explanation: 'One million lock acquisitions serialise the loop and add contention overhead, so there is no useful parallelism left.',
+  },
+  {
+    id: 'l08-q06',
+    topic: 'atomic',
+    prompt: 'Which statement about `#pragma omp atomic` is correct?',
+    options: [
+      'It can protect any block of statements',
+      'It makes the entire statement atomic, including evaluating the right-hand side',
+      'It requires an explicit lock variable',
+      'Only the memory update (a write or read-modify-write) is atomic; the right-hand side is evaluated normally',
+    ],
+    answer: 3,
+    explanation: 'In `pi += 4.0 / (1.0 + x * x);` the division runs in parallel. Only the update of `pi` is made indivisible.',
+  },
+  {
+    id: 'l08-q07',
+    topic: 'critical vs atomic',
+    prompt: 'Which summary of critical vs atomic is correct?',
+    options: [
+      'atomic locks code segments; critical locks data variables',
+      'critical and atomic have the same overhead',
+      'critical locks code segments; atomic locks data variables (a single memory update)',
+      'atomic can protect a block containing function calls',
+    ],
+    answer: 2,
+    explanation: 'critical protects an arbitrary block. atomic protects the update of one memory location, often with a hardware instruction.',
+  },
+  {
+    id: 'l08-q08',
+    topic: 'critical vs atomic',
+    prompt: 'A shared counter is incremented with `count += 1;` inside a parallel loop. Which protection is preferable?',
+    options: [
+      'critical, because it is more general and therefore faster',
+      'atomic, because it has the same meaning here with much lower overhead',
+      '`nowait`, because it removes the race',
+      'No protection, because increments are always safe',
+    ],
+    answer: 1,
+    explanation: 'For a simple update, atomic and critical are semantically equivalent, but atomic gives the compiler more room to use fast hardware instructions.',
+  },
+  {
+    id: 'l08-q09',
+    topic: 'reduction',
+    prompt: 'How does `reduction(+:pi)` avoid the race?',
+    options: [
+      'All threads update the shared `pi` while holding a lock',
+      'It makes `pi` firstprivate and discards the results',
+      'Only the master thread performs the additions',
+      'Each thread adds into its own private copy, initialised to 0, and the copies are combined into `pi` at the end',
+    ],
+    answer: 3,
+    explanation: 'Private partial sums need no synchronisation during the loop. One combining step at the end produces the final value.',
+  },
+  {
+    id: 'l08-q10',
+    topic: 'reduction',
+    prompt: 'Which of these is NOT a valid reduction operator in C/C++ OpenMP?',
+    options: ['+', 'max', '/', '&&'],
+    answer: 2,
+    explanation: 'Valid operators include + - * & | ^ && || min max. Division is not valid, because combining partial results in a different order would change the answer.',
+  },
+  {
+    id: 'l08-q11',
+    topic: 'Benchmarking',
+    prompt: 'In the π benchmarks, which correct version was fastest?',
+    options: ['critical', 'reduction', 'atomic', 'parallel for with no protection'],
+    answer: 1,
+    explanation: 'Reduction (≈0.004 s) beat atomic (≈0.055 s) and critical (≈0.44 s). The unprotected version was faster than critical, but its result was wrong.',
+  },
+  {
+    id: 'l08-q12',
+    topic: 'reduction',
+    prompt: 'Why is the reduction version so much faster than the atomic version?',
+    options: [
+      'Threads work on private copies without any per-iteration synchronisation and combine only once at the end',
+      'Reduction runs the loop on the GPU',
+      'Reduction skips half of the iterations',
+      'Reduction runs the loop serially',
+    ],
+    answer: 0,
+    explanation: 'Atomic still synchronises on every iteration. Reduction synchronises once per thread, at the end.',
+  },
+  {
+    id: 'l08-q13',
+    topic: 'Private temporaries',
+    prompt: 'Why do the corrected π versions all include `private(x)`?',
+    options: [
+      '`x` is a per-iteration temporary. If it were shared, threads would overwrite each other\'s `x` before using it',
+      'To initialise `x` to the value it had before the loop',
+      'To copy the last value of `x` out of the loop',
+      'Because double variables must always be private',
+    ],
+    answer: 0,
+    explanation: 'Fixing the accumulator is not enough: the shared temporary is a second race. Making `x` private removes it.',
+  },
+  {
+    id: 'l08-q14',
+    topic: 'Thread count',
+    prompt: 'What does `omp_get_num_threads()` return inside a parallel region?',
+    options: [
+      'The number of threads that were requested',
+      'The maximum number of threads the system supports',
+      'Always 1',
+      'The actual number of threads in the current team',
+    ],
+    answer: 3,
+    explanation: 'The team may be smaller than requested, so this call is the way to find out how many threads are really running.',
+  },
+  {
+    id: 'l08-q15',
+    topic: 'Thread count',
+    prompt: 'What does `#pragma omp parallel num_threads(2)` do?',
+    options: [
+      'Guarantees exactly two threads',
+      'Sets two threads for every region in the program',
+      'Requests two threads for this region; the implementation may provide fewer',
+      'Sets the maximum number of threads for the whole system',
+    ],
+    answer: 2,
+    explanation: 'A request is not a guarantee. The `num_threads` clause affects only the region it is attached to.',
+  },
+  {
+    id: 'l08-q16',
+    topic: 'Thread count',
+    prompt: 'Once a team of threads has been created for a parallel region, what happens to its size?',
+    options: [
+      'It may shrink while the region runs',
+      'It stays fixed for the duration of the region',
+      'It changes on every loop iteration',
+      'It doubles whenever nested parallelism is enabled',
+    ],
+    answer: 1,
+    explanation: 'The number of threads is decided when the region starts and does not change until the region ends.',
+  },
+  {
+    id: 'l08-q17',
+    topic: 'Thread count',
+    prompt: 'What happens in this code when the team has 4 threads?',
+    code: `omp_set_num_threads(4);
+#pragma omp parallel
+{
+    int id = omp_get_thread_num();
+    work_on(id, data);
+}`,
+    options: [
+      '`work_on` is called once, with id 0',
+      'Only the master thread calls `work_on`',
+      '`work_on` is called four times, each with id 0',
+      'Each thread calls `work_on` once with its own id, from 0 to 3',
+    ],
+    answer: 3,
+    explanation: 'Every thread executes a copy of the structured block, and `omp_get_thread_num()` gives each one a distinct ID.',
+  },
+  {
+    id: 'l08-q18',
+    topic: 'Fixing races',
+    prompt: 'A parallel loop computes `ave += A[i];` on a shared `ave`. Which change is the best fix?',
+    options: ['Add `reduction(+:ave)`', 'Add `private(ave)`', 'Add `nowait`', 'Add `firstprivate(ave)`'],
+    answer: 0,
+    explanation: 'Reduction keeps partial sums and combines them. `private` or `firstprivate` would remove the race but throw the partial sums away, so the result would be wrong.',
+  },
+  {
+    id: 'l08-q19',
+    topic: 'Race conditions',
+    prompt: 'What is the typical result of the unprotected parallel π loop?',
+    options: [
+      'It always prints exactly π',
+      'The program deadlocks',
+      'The result is wrong and can change from run to run, because updates are lost',
+      'The program does not compile',
+    ],
+    answer: 2,
+    explanation: 'The code compiles and runs, but lost updates and the shared `x` produce a wrong, non-deterministic value (about 0.90 in one sample run).',
+  },
+  {
+    id: 'l08-q20',
+    topic: 'Finding races',
+    prompt: 'In `#pragma omp parallel for` over `data[i] = add(i);`, where `add` uses only local variables, is there a race?',
+    options: [
+      'Yes, because `data` is shared',
+      'No: each iteration writes its own element. A race appears only in a later loop that does `sum += data[i]`',
+      'Yes, because calling a function from several threads is always unsafe',
+      'No, and a later `sum += data[i]` loop is safe as well',
+    ],
+    answer: 1,
+    explanation: 'Writing distinct elements is safe, and a function with only local variables is thread-safe. Accumulating into one shared `sum` is where the race occurs.',
+  },
+];

@@ -27,4 +27,8 @@ export const plannedLectures: PlannedLecture[] = [
   { number: 4, title: 'DAGs, Coarse and Fine, Von Neumann Architecture, SISD, SIMD, MISD, MIMD' },
   { number: 5, title: 'PThreads' },
   { number: 6, title: 'Parallel Programming Using OpenMP' },
+  { number: 7, title: 'Parallel Programming – OpenMP B' },
+  { number: 8, title: 'Parallel Programming – OpenMP Race Conditions' },
+  { number: 9, title: 'Parallel Programming – OpenMP Data-Sharing' },
+  { number: 10, title: 'Parallel Programming – OpenMP Loop Scheduling' },
 ];

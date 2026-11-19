@@ -21,9 +21,13 @@ For every available lecture, it provides a structured review, essay practice wit
 | 4 | DAGs, Coarse and Fine, Von Neumann Architecture, SISD, SIMD, MISD, MIMD | **PPTX** (slide XML extracted) |
 | 5 | PThreads | PDF |
 | 6 | Parallel Programming Using OpenMP | PDF (text + rendered diagram slides) |
+| 7 | Parallel Programming – OpenMP B | PDF |
+| 8 | Parallel Programming – OpenMP Race Conditions | PDF (text + rendered image slides) |
+| 9 | Parallel Programming – OpenMP Data-Sharing | PDF |
+| 10 | Parallel Programming – OpenMP Loop Scheduling | PDF (text + rendered diagram slides) |
 
 Each lecture has a review page, 6–9 essay prompts, and exactly 20 validated quiz questions
-(120 questions and 46 essay prompts in total).
+(200 questions and 74 essay prompts in total).
 
 ## Local development
 
@@ -83,14 +87,17 @@ the quiz engine. You never need to edit pages or components to add a lecture.
 > absent from `dist/`, and report the files created, the checks you ran with their results, and any
 > unreadable pages or open issues.
 
-**Example for Lecture 7:**
+**Example for Lecture 11:**
 
 > Read `AGENTS.md` first and follow §16 exactly. A new lecture file is in `private-material/`:
-> **`07 Parallel Programming-MPI.pdf`**. Identify its lecture number and title … *(rest as above)*
+> **`11 Parallel Programming-MPI.pdf`**. Identify its lecture number and title … *(rest as above)*
 
 The scaffold script only creates the files. A script cannot read a PDF and write good questions, so the
 agent writes the content and the schema validation plus tests enforce its structure. The new chapter
 stays invalid, and `npm test` fails, until the quiz has exactly 20 valid questions.
+
+If the tests don't list a newly added lecture (the home page test reports it as "Not yet added"),
+Vitest is serving a stale cached result. Delete `node_modules/.vitest-cache` and run `npm run check` again.
 
 ## Lecture-file privacy
 

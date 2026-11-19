@@ -228,7 +228,9 @@ Fix the failures you introduced. Never weaken a test or validation rule to get t
    in shared code.
 8. Verify that previous chapters are untouched: `git diff --stat -- src/content/chapters` must list
    only the new folder.
-9. Run the full check list in §14.
+9. Run the full check list in §14. If the tests do not list the new `lecture-NN` (and the home page
+   test reports it as "Not yet added"), Vitest is serving a stale `import.meta.glob` result: delete
+   `node_modules/.vitest-cache` and run the checks again.
 10. Confirm that the source file is still ignored (`git check-ignore -v private-material/<file>`) and absent
     from `dist/`.
 11. Update the README only if the workflow itself changed.
