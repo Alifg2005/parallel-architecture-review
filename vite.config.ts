@@ -9,8 +9,8 @@ export default defineConfig({
   publicDir: 'public',
   build: {
     sourcemap: false,
-    // All lecture content is bundled on purpose (static site, works offline once loaded, ~215 kB gzip).
-    chunkSizeWarningLimit: 900,
+    // All lecture content is bundled on purpose (static site, works offline once loaded; 12 lectures ≈ 280 kB gzip).
+    chunkSizeWarningLimit: 1200,
   },
   test: {
     globals: true,

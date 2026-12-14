@@ -127,4 +127,30 @@ printf("Final shared_var: %d\\n", shared_var);`,
     ],
     whyItMatters: 'It connects OpenMP controls to the hardware topics (cores, hyper-threading) and to granularity from Lecture 4.',
   },
+  {
+    id: 'l06-e10',
+    style: 'complete-code',
+    prompt: 'Complete the two missing lines so that the program uses one thread per available processor and computes 1 + 2 + … + 100 in parallel without a race. Then give the output, and say how the program must be compiled.',
+    code: `#include <stdio.h>
+#include <omp.h>
+
+int main(void) {
+    int sum = 0;
+    /* (1) one thread per available processor */
+    /* (2) */
+    for (int i = 1; i <= 100; i++)
+        sum += i;
+    printf("sum = %d\\n", sum);
+    return 0;
+}`,
+    codeLanguage: 'c',
+    keyConcepts: ['omp_set_num_threads(omp_get_num_procs())', '#pragma omp parallel for', 'reduction(+:sum)', 'Deterministic result 5050', 'Compile with -fopenmp'],
+    modelAnswer: [
+      '**(1)** `omp_set_num_threads(omp_get_num_procs());` requests as many threads as there are available processors for the following parallel region.',
+      '**(2)** `#pragma omp parallel for reduction(+:sum)`. The loop iterations are shared among the threads, each thread adds into a private copy of `sum` (initialised to 0), and the copies are combined at the end.',
+      'Output: `sum = 5050`, on every run and with any number of threads.',
+      'A `critical` or `atomic` update would also be correct but slower, because it synchronises on every iteration. Compile with `g++ -fopenmp` (or `gcc -fopenmp`). Without the flag, the pragma is ignored and the loop runs serially, still printing 5050.',
+    ],
+    whyItMatters: 'This combines a runtime routine, a work-sharing directive and a data-sharing clause, which are the three pieces most OpenMP programs need.',
+  },
 ];

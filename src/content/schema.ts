@@ -24,7 +24,7 @@ export interface ChapterMeta {
 }
 
 export type CalloutTone = 'exam' | 'tip' | 'warning' | 'note' | 'example';
-export type CodeLanguage = 'c' | 'asm' | 'text' | 'shell';
+export type CodeLanguage = 'c' | 'java' | 'python' | 'asm' | 'text' | 'shell';
 
 export type ReviewBlock =
   | { type: 'paragraph'; text: string }
@@ -57,7 +57,34 @@ export type EssayStyle =
   | 'process'
   | 'advantages-limitations'
   | 'discuss'
-  | 'trace-code';
+  | 'trace-code'
+  // Programming-practice styles
+  | 'predict-output'
+  | 'complete-code'
+  | 'find-fix'
+  | 'explain-code'
+  | 'compare-code'
+  | 'trace-execution'
+  | 'complete-explanation';
+
+/**
+ * Programming styles built around a code snippet; `code` is required for these.
+ * (The older `trace-code` style may describe its code in the prompt instead.)
+ */
+export const CODE_ESSAY_STYLES: readonly EssayStyle[] = [
+  'predict-output',
+  'complete-code',
+  'find-fix',
+  'explain-code',
+  'compare-code',
+];
+
+/** Programming / practical styles, shown with an extra "Programming" badge. */
+export const PRACTICE_ESSAY_STYLES: readonly EssayStyle[] = [
+  ...CODE_ESSAY_STYLES,
+  'trace-execution',
+  'complete-explanation',
+];
 
 export interface EssayQuestion {
   id: string;
@@ -73,6 +100,10 @@ export interface EssayQuestion {
   structure?: string[];
   /** Optional code the question refers to. */
   code?: string;
+  /** Language of `code` for highlighting. Defaults to C. */
+  codeLanguage?: CodeLanguage;
+  /** Assumptions needed to answer unambiguously (thread count, schedule, input values …). */
+  assumptions?: string[];
 }
 
 export type AnswerIndex = 0 | 1 | 2 | 3;
@@ -82,6 +113,8 @@ export interface QuizQuestion {
   prompt: string;
   /** Optional code snippet shown with the question. */
   code?: string;
+  /** Language of `code` for highlighting. Defaults to C. */
+  codeLanguage?: CodeLanguage;
   options: [string, string, string, string];
   /** Index into `options` of the single correct answer. */
   answer: AnswerIndex;
@@ -108,4 +141,11 @@ export const ESSAY_STYLE_LABELS: Record<EssayStyle, string> = {
   'advantages-limitations': 'Advantages & limitations',
   discuss: 'Discuss',
   'trace-code': 'Trace / interpret code',
+  'predict-output': 'Predict the output',
+  'complete-code': 'Complete the code',
+  'find-fix': 'Find & fix the error',
+  'explain-code': 'Explain the code',
+  'compare-code': 'Compare two approaches',
+  'trace-execution': 'Trace the execution',
+  'complete-explanation': 'Complete the explanation',
 };

@@ -9,7 +9,7 @@ import { ThemeToggle } from './ThemeToggle';
 const links = [
   { to: '/#lectures', label: 'Lectures' },
   { to: '/essays', label: 'Essay practice' },
-  { to: '/#midterm', label: 'Midterm' },
+  { to: '/#final-exam', label: 'Final exam' },
 ];
 
 export function SiteHeader() {

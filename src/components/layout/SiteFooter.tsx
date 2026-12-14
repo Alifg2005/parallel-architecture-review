@@ -44,8 +44,8 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
-              <Link to="/#midterm" className="text-ink-2 hover:text-accent-ink">
-                Midterm overview
+              <Link to="/#final-exam" className="text-ink-2 hover:text-accent-ink">
+                Final exam checklist
               </Link>
             </li>
           </ul>

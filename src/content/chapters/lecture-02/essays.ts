@@ -98,4 +98,86 @@ export const essays: EssayQuestion[] = [
     ],
     whyItMatters: 'Reading vector code shows that you understand SIMD lanes concretely, not just the acronym.',
   },
+  {
+    id: 'l02-e08',
+    style: 'complete-code',
+    prompt: 'Complete the four missing parts so that a helper thread computes the first half of the array and the main thread computes the rest. Then explain what happens when N is odd.',
+    code: `typedef struct {
+   int N;
+   int terms;
+   float* x;
+   float* result;
+} my_args;
+
+void* my_thread_start(void* thread_arg) {
+   my_args* a = (my_args*)thread_arg;
+   sinx(a->N, a->terms, a->x, a->result);
+   return NULL;
+}
+
+void parallel_sinx(int N, int terms, float* x, float* result)
+{
+   pthread_t thread_id;
+   my_args args;
+   args.N = /* (1) */;
+   args.terms = terms;
+   args.x = x;
+   args.result = result;
+
+   pthread_create(/* (2) */);        // helper: first half
+   sinx(/* (3) */);                  // main thread: the rest
+   /* (4) */;                        // wait for the helper
+}`,
+    codeLanguage: 'c',
+    keyConcepts: ['N/2 elements for the helper', 'pthread_create arguments', 'Pointer offsets x + args.N', 'pthread_join', 'Odd N'],
+    modelAnswer: [
+      '**(1)** `N / 2`: the helper thread processes the first half.',
+      '**(2)** `&thread_id, NULL, my_thread_start, &args`. These are where to store the thread ID, default attributes, the start routine, and the single `void*` argument.',
+      '**(3)** `N - args.N, terms, x + args.N, result + args.N`. The main thread starts at element `args.N`, using pointer offsets, and handles the remaining elements.',
+      '**(4)** `pthread_join(thread_id, NULL)`. The main thread must not return before the helper has finished writing its half of `result`.',
+      'If N is odd, integer division gives the helper ⌊N/2⌋ elements and the main thread N − ⌊N/2⌋, one more. Writing `N - args.N` instead of `N / 2` for the second half is what keeps every element covered.',
+    ],
+    whyItMatters: 'Splitting an array by hand between threads is the basic pattern behind every work-sharing construct, and the odd-N case is where off-by-one bugs hide.',
+  },
+  {
+    id: 'l02-e09',
+    style: 'trace-execution',
+    prompt: 'This code runs on an 8-wide SIMD unit, one array element per lane. For the input shown, give the condition mask, the lanes that do useful work in each branch, and the fraction of ALUs that are useful during each branch.',
+    code: `float x = A[i];
+if (x > 0) {
+   float tmp = exp(x, 5.f);
+   tmp *= kMyConst1;
+   x = tmp + kMyConst2;
+} else {
+   float tmp = kMyConst1;
+   x = 2.f * tmp;
+}
+result[i] = x;`,
+    codeLanguage: 'c',
+    assumptions: ['A[0…7] = {3, −1, 0, 7, −2, 5, −4, 1}.', 'Lane k processes element A[k].'],
+    keyConcepts: ['Per-lane condition', 'Mask T/F', 'Both branches executed', 'Masked lanes discard results', 'Utilisation'],
+    modelAnswer: [
+      '**Mask** for x > 0: lanes 0–7 give T, F, F, T, F, T, F, T. Note that 0 is not > 0, so lane 2 is F.',
+      '**if-branch:** lanes 0, 3, 5 and 7 do useful work. The results of lanes 1, 2, 4 and 6 are masked (discarded). Useful: 4/8 = 50%.',
+      '**else-branch:** lanes 1, 2, 4 and 6 do useful work, and the others are masked. Useful: 4/8 = 50%.',
+      'Because lanes share one instruction stream, the unit spends the time of **both** branches, then continues at full rate from `result[i] = x;`. The worst case would be 1/8 of peak, if each lane needed a different path.',
+    ],
+    whyItMatters: 'Working through a concrete mask makes divergence costs visible instead of abstract.',
+  },
+  {
+    id: 'l02-e10',
+    style: 'explain-code',
+    prompt: 'Explain how a processor executes these three instructions, why it stalls, and how caches, prefetching and hardware multi-threading each reduce the impact of the stall.',
+    code: `ld  r0 mem[r2]
+ld  r1 mem[r3]
+add r0, r0, r1`,
+    codeLanguage: 'asm',
+    keyConcepts: ['Two independent loads', 'add depends on both loads', 'Memory latency (≈ hundreds of cycles)', 'Caches reduce latency', 'Prefetching hides latency', 'Multi-threading hides stalls'],
+    modelAnswer: [
+      'The two `ld` instructions load values from memory into r0 and r1. They are independent of each other, so they can be issued back to back. The `add` needs **both** results, so it cannot execute until both loads complete. The processor **stalls**, unable to run the next instruction because of a dependency.',
+      'If the data must come from DRAM, the stall lasts on the order of hundreds of cycles (memory latency).',
+      '**Caches** reduce the length of the stall: if mem[r2] and mem[r3] are already in L1, L2 or L3, the loads complete much sooner. **Prefetching** hides latency: hardware predicts the addresses and starts the loads early, so they become cache hits by the time they are needed. **Hardware multi-threading** hides the stall: the core switches to another thread\'s instructions while this one waits.',
+    ],
+    whyItMatters: 'Connecting a three-line instruction sequence to latency, caches and multi-threading ties the whole memory section together.',
+  },
 ];

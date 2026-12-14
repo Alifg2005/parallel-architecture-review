@@ -14,23 +14,40 @@ export interface QuizRecord {
 export interface Progress {
   quizzes: Record<string, QuizRecord>;
   reviewed: Record<string, boolean>;
+  /** Final-exam preparation tasks ticked off, keyed by task id. Absent in data saved before it existed. */
+  finalChecklist: Record<string, boolean>;
 }
 
-const EMPTY: Progress = { quizzes: {}, reviewed: {} };
+const EMPTY: Progress = { quizzes: {}, reviewed: {}, finalChecklist: {} };
 
-function isProgress(v: unknown): v is Progress {
-  if (typeof v !== 'object' || v === null) return false;
-  const p = v as Partial<Progress>;
-  return (
-    typeof p.quizzes === 'object' && p.quizzes !== null && typeof p.reviewed === 'object' && p.reviewed !== null
-  );
+type StoredProgress = Omit<Progress, 'finalChecklist'> & { finalChecklist?: unknown };
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function isStoredProgress(v: unknown): v is StoredProgress {
+  return isRecord(v) && isRecord(v.quizzes) && isRecord(v.reviewed);
+}
+
+/** Keeps only `true` flags, so missing or malformed checklist data never marks a task as done. */
+function cleanChecklist(v: unknown): Record<string, boolean> {
+  if (!isRecord(v)) return {};
+  const out: Record<string, boolean> = {};
+  for (const [id, done] of Object.entries(v)) if (done === true) out[id] = true;
+  return out;
 }
 
 let cache: Progress | null = null;
 const listeners = new Set<() => void>();
 
 function load(): Progress {
-  if (!cache) cache = readJson(PROGRESS_KEY, EMPTY, isProgress);
+  if (!cache) {
+    const stored = readJson<StoredProgress | null>(PROGRESS_KEY, null, isStoredProgress);
+    cache = stored
+      ? { quizzes: stored.quizzes, reviewed: stored.reviewed, finalChecklist: cleanChecklist(stored.finalChecklist) }
+      : EMPTY;
+  }
   return cache;
 }
 
@@ -64,6 +81,14 @@ export function setReviewed(chapterId: string, reviewed: boolean) {
   if (reviewed) next[chapterId] = true;
   else delete next[chapterId];
   save({ ...current, reviewed: next });
+}
+
+export function setChecklistTask(taskId: string, done: boolean) {
+  const current = load();
+  const next = { ...current.finalChecklist };
+  if (done) next[taskId] = true;
+  else delete next[taskId];
+  save({ ...current, finalChecklist: next });
 }
 
 export function resetProgress() {

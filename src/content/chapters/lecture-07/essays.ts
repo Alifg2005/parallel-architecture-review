@@ -100,4 +100,73 @@ printf("After region\\n");`,
     ],
     whyItMatters: 'It shows that OpenMP behaviour can depend on the implementation, so programs should be correct whether or not extra parallelism is granted.',
   },
+  {
+    id: 'l07-e08',
+    style: 'find-fix',
+    prompt: 'This code is meant to share the loop among the threads, but with 4 threads it does about 4 times the necessary work and contains a data race. Find both problems and give a corrected version.',
+    code: `double tmp;
+
+#pragma omp parallel
+{
+    for (int i = 0; i < N; i++) {
+        tmp = 2.0 * src[i];
+        dst[i] = tmp + 1.0;
+    }
+}`,
+    codeLanguage: 'c',
+    keyConcepts: ['parallel without for repeats the loop', 'Work-sharing needs omp for', 'Shared temporary', 'private(tmp) or a local declaration', 'Data race vs redundant work'],
+    modelAnswer: [
+      '**Problem 1:** `#pragma omp parallel` without `for` makes **every** thread run the **whole** loop, so the work is repeated, not shared. Threads also write the same `dst[i]` elements concurrently.',
+      '**Problem 2:** `tmp` is declared outside the region, so it is **shared**. One thread can overwrite `tmp` between another thread\'s assignment and its use, which is a data race that can store a wrong value in `dst[i]`.',
+      '**Fix:** share the iterations and make the temporary private:',
+      '`#pragma omp parallel for` placed directly above `for (int i = 0; i < N; i++) { double tmp = 2.0 * src[i]; dst[i] = tmp + 1.0; }`. Alternatively, keep the outer declaration and add `private(tmp)`.',
+    ],
+    whyItMatters: 'Both mistakes compile without warnings. One wastes the parallel hardware, and the other gives wrong results only some of the time.',
+  },
+  {
+    id: 'l07-e09',
+    style: 'complete-code',
+    prompt: 'Fill in the directives (1)–(3) so the three loops are shared among the threads, with as little waiting as possible but without breaking correctness. Loop 3 uses the results of loops 1 and 2.',
+    code: `#pragma omp parallel
+{
+    /* (1) */
+    for (int k = 0; k < N; k++)
+        scaled[k] = 2.0 * src[k];
+
+    /* (2) */
+    for (int k = 0; k < N; k++)
+        ratio[k] = num[k] / den[k];
+
+    /* (3) */
+    for (int k = 0; k < N; k++)
+        out[k] = scaled[k] + ratio[k];
+}`,
+    codeLanguage: 'c',
+    keyConcepts: ['omp for shares a loop', 'nowait removes the implied barrier', 'Loop 2 is independent of loop 1', 'Loop 3 depends on loops 1 and 2', 'A barrier is needed before loop 3'],
+    modelAnswer: [
+      '**(1)** `#pragma omp for nowait`. Loop 2 does not use `scaled`, so a thread that finishes its part of loop 1 can start loop 2 immediately.',
+      '**(2)** `#pragma omp for`, **without** `nowait`. Its implied barrier makes every thread wait until all of loop 1 and loop 2 is finished, because each thread reaches this barrier only after completing its share of both loops.',
+      '**(3)** `#pragma omp for`. Loop 3 reads `scaled[k]` and `ratio[k]`, which may have been written by other threads, so it must start after the barrier. A `nowait` here would be harmless, because the end of the parallel region has its own implicit barrier.',
+      'Putting `nowait` on loop 2 would be a bug: a thread could start loop 3 and read elements that another thread had not written yet.',
+    ],
+    whyItMatters: 'Placing `nowait` correctly requires tracing data dependencies between loops, which is exactly the reasoning OpenMP leaves to the programmer.',
+  },
+  {
+    id: 'l07-e10',
+    style: 'trace-execution',
+    prompt: 'Which iterations does each thread execute? How many does each thread get, and is the work balanced?',
+    code: `#pragma omp parallel for schedule(static, 2) num_threads(3)
+for (int i = 0; i < 10; i++)
+    printf("T%d runs i=%d\\n", omp_get_thread_num(), i);`,
+    codeLanguage: 'c',
+    assumptions: ['The team really has 3 threads.', 'Every iteration takes the same time.'],
+    keyConcepts: ['Chunks of 2', 'Round-robin in thread order', 'Last chunk wraps around', 'Unequal counts', 'Printing order is not fixed'],
+    modelAnswer: [
+      'With `static, 2`, the iterations form chunks {0,1}, {2,3}, {4,5}, {6,7}, {8,9}, dealt to the threads in order and wrapping around.',
+      '**T0:** 0, 1, 6, 7 (4 iterations). **T1:** 2, 3, 8, 9 (4 iterations). **T2:** 4, 5 (2 iterations).',
+      'The assignment is fixed before the loop starts and is the same on every run. The **printing order** of the lines is not fixed, because the threads run concurrently.',
+      'The work is not balanced: T2 finishes early and waits at the implied barrier while T0 and T1 do twice as much. A chunk size of 1, or 9 or 12 iterations, would divide more evenly among 3 threads.',
+    ],
+    whyItMatters: 'Tracing a static schedule by hand shows exactly how chunk size and thread count produce, or prevent, load imbalance.',
+  },
 ];

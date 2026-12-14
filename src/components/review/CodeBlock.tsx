@@ -3,7 +3,14 @@ import { Check, Copy } from 'lucide-react';
 import type { CodeLanguage } from '../../content/schema';
 import { tokenize } from '../../lib/highlight';
 
-const LANGUAGE_LABEL: Record<CodeLanguage, string> = { c: 'C', asm: 'Assembly', text: 'Output', shell: 'Shell' };
+const LANGUAGE_LABEL: Record<CodeLanguage, string> = {
+  c: 'C',
+  java: 'Java',
+  python: 'Python',
+  asm: 'Assembly',
+  text: 'Output',
+  shell: 'Shell',
+};
 
 interface CodeBlockProps {
   code: string;

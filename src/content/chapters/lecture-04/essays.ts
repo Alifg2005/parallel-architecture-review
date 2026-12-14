@@ -122,4 +122,36 @@ for (int i = 0; i < 1024; i++)
     ],
     whyItMatters: 'DAGs are the standard way to reason about dependencies and available parallelism in an algorithm.',
   },
+  {
+    id: 'l04-e10',
+    style: 'find-fix',
+    prompt: 'This program is meant to measure how long the parallel loop takes, but on a POSIX system the reported time is no smaller than the serial version, even though the loop finishes sooner. Find the problem and fix it.',
+    code: `#include <stdio.h>
+#include <time.h>
+#include <omp.h>
+
+#define SIZE 100000000
+static double arr[SIZE];
+
+int main(void) {
+    double total = 0.0;
+    clock_t start = clock();
+    #pragma omp parallel for reduction(+:total)
+    for (long i = 0; i < SIZE; i++)
+        total += arr[i];
+    clock_t end = clock();
+    printf("Parallel time: %.6f s\\n", (double)(end - start) / CLOCKS_PER_SEC);
+    return 0;
+}`,
+    codeLanguage: 'c',
+    assumptions: ['The program runs on Linux or another POSIX system, where `clock()` reports the processor time used by the whole process.'],
+    keyConcepts: ['clock() measures CPU time', 'CPU time is summed over all threads', 'Wall-clock time is needed', 'omp_get_wtime()', 'Benchmark only the timed region'],
+    modelAnswer: [
+      '**Problem:** `clock()` measures **CPU time**, not elapsed (wall-clock) time. On POSIX systems it adds up the processor time of every thread in the process, so 8 threads each working for 1 s report about 8 s of CPU time, even though only about 1 s passed. The parallel speedup is hidden.',
+      '**Fix:** use a wall-clock timer such as `omp_get_wtime()`:',
+      '`double t0 = omp_get_wtime();` before the loop, `double t1 = omp_get_wtime();` after it, then `printf("Parallel time: %.6f s\\n", t1 - t0);`. `std::chrono` or `clock_gettime` would also work.',
+      'The reduction itself is correct. Only the measurement was wrong.',
+    ],
+    whyItMatters: 'Benchmarking is only meaningful with the right timer. Measuring CPU time for parallel code can make a real speedup look like a slowdown.',
+  },
 ];

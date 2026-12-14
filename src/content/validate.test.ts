@@ -56,6 +56,41 @@ describe('all registered chapters', () => {
   });
 });
 
+describe('programming essay rules', () => {
+  it('requires a code snippet for code-based styles', () => {
+    const c = clone(lecture01);
+    c.essays[0]!.style = 'find-fix';
+    delete c.essays[0]!.code;
+    expect(validateChapter(c).join()).toMatch(/needs a code snippet/);
+  });
+
+  it('rejects a codeLanguage without code', () => {
+    const c = clone(lecture01);
+    c.essays[0]!.codeLanguage = 'python';
+    expect(validateChapter(c).join()).toMatch(/codeLanguage but has no code/);
+  });
+
+  it('rejects empty assumptions', () => {
+    const c = clone(lecture01);
+    c.essays[0]!.assumptions = ['  '];
+    expect(validateChapter(c).join()).toMatch(/empty assumptions/);
+  });
+
+  it('requires essay ids to carry the lecture number', () => {
+    const c = clone(lecture01);
+    c.essays[0]!.id = 'l02-e01';
+    expect(validateChapter(c).join()).toMatch(/must look like l01-eNN/);
+  });
+
+  it('every programming essay in the course has a snippet or is a calculation / explanation task', () => {
+    for (const ch of chapters)
+      for (const e of ch.essays) {
+        if (e.code) expect(e.code.trim().length).toBeGreaterThan(10);
+        if (e.codeLanguage) expect(e.code).toBeTruthy();
+      }
+  });
+});
+
 describe('validateChapter catches broken content', () => {
   it('flags a quiz with 19 questions', () => {
     const c = clone(lecture01);

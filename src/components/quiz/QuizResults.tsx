@@ -155,7 +155,7 @@ export function QuizResults({ questions, selections, result, reviewHref, essaysH
                 </p>
                 {q.code && (
                   <div className="mt-3">
-                    <CodeBlock code={q.code} language="c" />
+                    <CodeBlock code={q.code} language={q.codeLanguage ?? 'c'} />
                   </div>
                 )}
                 <ul className="mt-4 space-y-2">

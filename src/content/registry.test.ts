@@ -8,6 +8,8 @@ function asLecture(n: number): Chapter {
   const nn = String(n).padStart(2, '0');
   c.meta.id = `lecture-${nn}`;
   c.meta.number = n;
+  // Essay ids carry the lecture number (lNN-eNN), so renumber them with the fixture.
+  c.essays.forEach((e) => (e.id = e.id.replace(/^l\d{2}/, `l${nn}`)));
   return c;
 }
 

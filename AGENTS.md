@@ -15,8 +15,8 @@ A static study website for the university course **Parallel Computer Architectur
 - **essay / short-answer practice** with model answers,
 - a **20-question multiple-choice quiz** with scored results and explanations.
 
-Midterm scope: Lectures 1–6. This value lives only in `src/content/course.ts`. Do not publish a midterm
-date or duration until the owner has confirmed it.
+The midterm is over. The home page shows a **Final Exam Checklist** (preparation tasks in `src/content/course.ts → finalExam`) that covers every lecture on the site without claiming which lectures are examined. Do not publish
+a final exam date, duration or scope until the owner has confirmed it.
 
 Do not invent a university name, logo, course code, or credentials for the public site. The owner has
 not authorised any branding beyond the owner name and the course name.
@@ -35,7 +35,7 @@ src/
   main.tsx, App.tsx          entry + routes
   index.css                  design tokens (CSS variables) + Tailwind
   content/
-    course.ts                owner, course, midterm info, planned lecture scope (1–6 …)
+    course.ts                owner, course, final exam checklist tasks, planned lecture scope
     schema.ts                ALL content types (Chapter, ReviewBlock, QuizQuestion, EssayQuestion …)
     validate.ts              validateChapter() — the rules in §6 as code
     registry.ts              auto-discovers chapters/*/index.ts, validates, sorts by number
@@ -104,6 +104,9 @@ A chapter is valid only if all of the following hold:
 3. Every review section has a unique id, a title, and at least one block.
 4. `examPoints` has at least 3 items and `quickRevision` has at least 5 items.
 5. Between 5 and 10 essay questions, each with prompt, ≥ 3 key concepts, a model answer, and `whyItMatters`.
+   Essay ids are `lNN-eNN` with the chapter's own number. Code-based styles (`predict-output`,
+   `complete-code`, `find-fix`, `explain-code`, `compare-code`) must include `code`; `codeLanguage`
+   requires `code`; `assumptions`, if present, must be non-empty.
 6. **Exactly 20 quiz questions.** Each has a unique id, a non-empty prompt, **exactly four distinct,
    non-empty options**, an `answer` index in `0..3`, and a non-empty `explanation`.
 7. Prompts are unique within a quiz (no duplicate questions).
@@ -161,7 +164,12 @@ The registry excludes invalid chapters at runtime and logs the errors. The test 
 ## 10. Essay standards
 
 - 5–10 prompts per lecture, using a mix of styles: `define-explain`, `compare-contrast`, `process`,
-  `advantages-limitations`, `discuss`, `trace-code`.
+  `advantages-limitations`, `discuss`, `trace-code`, and the programming styles `predict-output`,
+  `complete-code`, `find-fix`, `explain-code`, `compare-code`, `trace-execution`, `complete-explanation`.
+- Add programming questions only where the lecture has suitable code or calculations. Set `codeLanguage`
+  (`c`, `java`, `python`, `asm`) and list any `assumptions` (thread count, schedule, inputs) needed for a
+  single correct answer. Never claim a fixed output for nondeterministic thread order: ask for the
+  possible outputs instead. Model answers must give the corrected or completed code and the reasoning.
 - Each prompt has: `keyConcepts` (what a strong answer includes), `modelAnswer` (paragraphs or points),
   `whyItMatters`, and, when helpful, a `structure` outline.
 - Model answers teach how to build an answer. They are not paragraphs to memorise.

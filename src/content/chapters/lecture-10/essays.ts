@@ -96,4 +96,73 @@ for (int i = 0; i < 8; i++) {
     ],
     whyItMatters: 'Benchmarks are only meaningful when the workload and the measurement are controlled, and reading one critically is as important as writing one.',
   },
+  {
+    id: 'l10-e08',
+    style: 'trace-execution',
+    prompt: 'Give the exact lines this loop prints, in order, and say how many iterations each thread executes.',
+    code: `omp_set_num_threads(3);
+#pragma omp parallel for schedule(static, 3) ordered
+for (int i = 0; i < 10; i++) {
+    int tid = omp_get_thread_num();
+    #pragma omp ordered
+    printf("Thread <%d> executing %d\\n", tid, i);
+}`,
+    codeLanguage: 'c',
+    assumptions: ['The team really has 3 threads.'],
+    keyConcepts: ['Chunks of 3, round-robin', 'Wrap-around chunk {9}', 'ordered forces iteration order', 'Unequal work per thread'],
+    modelAnswer: [
+      'Chunks: {0,1,2} → T0, {3,4,5} → T1, {6,7,8} → T2, then {9} wraps around to T0.',
+      'Because the printing is inside an `ordered` block, the lines appear in iteration order: `Thread <0> executing 0`, `<0> 1`, `<0> 2`, `<1> 3`, `<1> 4`, `<1> 5`, `<2> 6`, `<2> 7`, `<2> 8`, `<0> 9`.',
+      'T0 executes 4 iterations, and T1 and T2 execute 3 each.',
+    ],
+    whyItMatters: 'Combining a static schedule with `ordered` gives completely predictable output, which is a good way to check your understanding of chunk assignment.',
+  },
+  {
+    id: 'l10-e09',
+    style: 'complete-code',
+    prompt: 'Complete the directives so that the two independent statistics are computed at the same time by different threads. What kind of parallelism is this?',
+    code: `double mean, max;
+
+#pragma omp /* (1) */
+{
+    /* (2) */
+    compute_mean(data, n, &mean);
+
+    /* (3) */
+    compute_max(data, n, &max);
+}
+printf("mean = %f, max = %f\\n", mean, max);`,
+    codeLanguage: 'c',
+    keyConcepts: ['parallel sections', 'One #pragma omp section per task', 'Task parallelism', 'Implicit barrier before printing'],
+    modelAnswer: [
+      '**(1)** `parallel sections` creates a team and declares a block of independent sections.',
+      '**(2)** and **(3)** `#pragma omp section`. Each marks one task, which can be run by a different thread.',
+      'This is **task parallelism**: the threads perform **different** operations (mean and maximum) on the same data. The sections construct ends with an implicit barrier, so both results are ready before the `printf`.',
+      'It scales only to the number of distinct tasks (two here). Splitting a single operation across the elements would be data parallelism instead.',
+    ],
+    whyItMatters: 'Recognising task parallelism and expressing it with `sections` complements the data parallelism of `parallel for`.',
+  },
+  {
+    id: 'l10-e10',
+    style: 'compare-code',
+    prompt: 'In this loop, iteration i costs about i units of work (the cost grows linearly). Compare the two versions on 4 threads: which balances the work better, and what does each cost in overhead?',
+    code: `// Version A
+#pragma omp parallel for schedule(static)
+for (int i = 0; i < N; i++)
+    work(i);          // cost grows with i
+
+// Version B
+#pragma omp parallel for schedule(dynamic, 1)
+for (int i = 0; i < N; i++)
+    work(i);`,
+    codeLanguage: 'c',
+    assumptions: ['N is large (for example 10,000) and work(i) takes time proportional to i.'],
+    keyConcepts: ['Static gives contiguous blocks', 'Last block is the heaviest', 'Imbalance', 'Dynamic balances on demand', 'Per-chunk overhead', 'Middle ground: larger chunk or guided'],
+    modelAnswer: [
+      '**Version A (static):** each thread gets one contiguous quarter of the iterations. The last quarter holds the most expensive iterations, so the last thread has far more work. Its block costs about 7 times as much as the first thread\'s. The other threads finish early and wait at the implied barrier. Overhead is minimal, but **load imbalance** dominates.',
+      '**Version B (dynamic, 1):** threads take one iteration at a time as they become free, so the total work evens out. The cost is a request to the shared work queue for **every** iteration, which is the highest scheduling overhead.',
+      'Version B balances far better and is usually faster for this uneven loop, as long as each `work(i)` is large compared with the cost of fetching a chunk. A larger dynamic chunk (for example `dynamic, 16`) or `guided` keeps most of the balance with less overhead.',
+    ],
+    whyItMatters: 'Matching the schedule to how iteration costs vary is the main tuning decision for an OpenMP loop.',
+  },
 ];

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, Eye, EyeOff } from 'lucide-react';
-import { ESSAY_STYLE_LABELS, type EssayQuestion } from '../../content/schema';
+import { ChevronDown, Code2, Eye, EyeOff } from 'lucide-react';
+import { ESSAY_STYLE_LABELS, PRACTICE_ESSAY_STYLES, type EssayQuestion } from '../../content/schema';
 import { cn } from '../../lib/cn';
 import { Badge } from '../ui/Badge';
 import { CodeBlock } from '../review/CodeBlock';
@@ -25,6 +25,11 @@ export function EssayCard({ essay, index, context }: EssayCardProps) {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <span className="numeral text-2xl leading-none text-accent">{String(index + 1).padStart(2, '0')}</span>
         <Badge tone="accent">{ESSAY_STYLE_LABELS[essay.style]}</Badge>
+        {PRACTICE_ESSAY_STYLES.includes(essay.style) && (
+          <Badge tone="warm">
+            <Code2 className="size-3.5" aria-hidden /> Programming
+          </Badge>
+        )}
         {context && <Badge>{context}</Badge>}
       </div>
 
@@ -34,7 +39,21 @@ export function EssayCard({ essay, index, context }: EssayCardProps) {
 
       {essay.code && (
         <div className="mt-4">
-          <CodeBlock code={essay.code} language="c" />
+          <CodeBlock code={essay.code} language={essay.codeLanguage ?? 'c'} />
+        </div>
+      )}
+
+      {essay.assumptions && essay.assumptions.length > 0 && (
+        <div className="mt-4 rounded-2xl border border-line bg-surface-2 px-4 py-3 text-[0.95rem] text-ink-2">
+          <p className="mb-1.5 font-mono text-[0.7rem] tracking-[0.16em] text-faint uppercase">Assumptions</p>
+          <ul className="space-y-1">
+            {essay.assumptions.map((a, i) => (
+              <li key={i} className="relative pl-4">
+                <span aria-hidden className="absolute top-[0.65em] left-0 size-1.5 rounded-full bg-current opacity-50" />
+                <RichText text={a} />
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

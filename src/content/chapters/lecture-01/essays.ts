@@ -80,4 +80,20 @@ export const essays: EssayQuestion[] = [
     whyItMatters: 'Theme 3 of the course. It introduces the speedup/efficiency reasoning used throughout (formalised in Lecture 3).',
     structure: ['Compute efficiency', 'Interpret it', 'Name likely causes', 'Conclude with "fast ≠ efficient"'],
   },
+  {
+    id: 'l01-e07',
+    style: 'complete-explanation',
+    prompt: 'Complete the explanation by filling blanks [1]–[6]: "Until about 2004, single-processor performance grew through wider data paths, more efficient pipelining (a lower [1]), [2] such as superscalar and out-of-order execution, and faster clock rates. Raising the clock further caused excessive [3] and heat, known as the [4] wall. Manufacturers therefore placed multiple [5] on one chip, so extra performance must now come from [6] parallelism written into software."',
+    keyConcepts: ['CPI', 'Instruction-level parallelism', 'Power consumption', 'Power / thermal wall', 'Cores', 'Thread-level parallelism'],
+    modelAnswer: [
+      '[1] **CPI** (cycles per instruction). Pipelining lowered it from about 3.5 to about 1.1.',
+      '[2] **Instruction-level parallelism (ILP)**: several independent instructions from one thread executed at once.',
+      '[3] **Power consumption**. Faster clocks draw more power, which produces more heat.',
+      '[4] **Power density (thermal)** wall, reached around 2004.',
+      '[5] **Cores**. Transistors went into more cores instead of a faster single core.',
+      '[6] **Thread-level** parallelism (TLP). Programs must be written with multiple threads to benefit.',
+    ],
+    whyItMatters: 'Filling in the chain term by term checks that you can tell the story of the multi-core shift with precise vocabulary.',
+    structure: ['Read the whole passage first', 'Fill each blank with one term', 'Check that the cause-and-effect chain still reads correctly'],
+  },
 ];

@@ -1,4 +1,4 @@
-import type { Chapter } from './schema';
+import { CODE_ESSAY_STYLES, ESSAY_STYLE_LABELS, type Chapter } from './schema';
 
 export const QUIZ_LENGTH = 20;
 export const MAX_SAME_LETTER = 8;
@@ -9,6 +9,7 @@ export function validateChapter(chapter: Chapter, folderName?: string): string[]
   const { meta } = chapter;
   const where = meta?.id ?? folderName ?? 'unknown chapter';
   const err = (msg: string) => errors.push(`[${where}] ${msg}`);
+  const idPrefix = `l${String(meta.number).padStart(2, '0')}`;
 
   // Meta
   if (!/^lecture-\d{2}$/.test(meta.id)) err(`id "${meta.id}" must look like lecture-NN`);
@@ -48,6 +49,13 @@ export function validateChapter(chapter: Chapter, folderName?: string): string[]
     if (e.modelAnswer.length === 0 || e.modelAnswer.some((p) => !p.trim()))
       err(`essay ${e.id} needs a model answer`);
     if (!e.whyItMatters.trim()) err(`essay ${e.id} needs whyItMatters`);
+    if (!new RegExp(`^${idPrefix}-e\\d{2}$`).test(e.id)) err(`essay id "${e.id}" must look like ${idPrefix}-eNN`);
+    if (!(e.style in ESSAY_STYLE_LABELS)) err(`essay ${e.id} has an unknown style "${String(e.style)}"`);
+    if (CODE_ESSAY_STYLES.includes(e.style) && !e.code?.trim())
+      err(`essay ${e.id} uses style "${e.style}" and needs a code snippet`);
+    if (e.codeLanguage && !e.code?.trim()) err(`essay ${e.id} sets codeLanguage but has no code`);
+    if (e.assumptions && (e.assumptions.length === 0 || e.assumptions.some((a) => !a.trim())))
+      err(`essay ${e.id} has empty assumptions`);
   }
 
   // Quiz

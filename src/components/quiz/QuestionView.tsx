@@ -25,7 +25,7 @@ export function QuestionView({ question, index, total, selection, onSelect }: Qu
         </span>
       </legend>
 
-      {question.code && <CodeBlock code={question.code} language="c" />}
+      {question.code && <CodeBlock code={question.code} language={question.codeLanguage ?? 'c'} />}
 
       <div className="space-y-3">
         {question.options.map((option, i) => {

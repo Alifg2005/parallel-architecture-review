@@ -17,24 +17,59 @@ const C_TYPES = new Set([
   'clock_t', 'pthread_t', 'pthread_mutex_t', 'pthread_attr_t', 'omp_lock_t', '__m256', 'my_args', 'Void',
 ]);
 
-// Order matters: earlier alternatives win.
-const C_PATTERN =
-  /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])')|(^[ \t]*#[^\n]*)|(\b\d+(?:\.\d+)?f?\b)|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)/gm;
+const JAVA_KEYWORDS = new Set([
+  'public', 'private', 'protected', 'class', 'static', 'final', 'new', 'return', 'for', 'if', 'else',
+  'while', 'do', 'import', 'package', 'void', 'this', 'null', 'true', 'false', 'extends', 'implements',
+  'try', 'catch', 'throws', 'break', 'continue',
+]);
 
-function tokenizeC(code: string): Token[] {
+const JAVA_TYPES = new Set(['int', 'long', 'double', 'float', 'boolean', 'char', 'byte', 'short', 'String', 'Random', 'System']);
+
+const PYTHON_KEYWORDS = new Set([
+  'def', 'for', 'in', 'if', 'elif', 'else', 'while', 'return', 'import', 'from', 'as', 'and', 'or', 'not',
+  'True', 'False', 'None', 'pass', 'break', 'continue', 'with', 'lambda',
+]);
+
+const PYTHON_TYPES = new Set(['int', 'float', 'list', 'str']);
+
+// Capture groups, in order: comment, string, preprocessor line, number, function name, word.
+// Earlier alternatives win.
+const C_PATTERN =
+  /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])')|(^[ \t]*#[^\n]*)|(\b\d+(?:\.\d+)?[fFlL]?\b)|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)/gm;
+
+// Python has no preprocessor, so that group can never match.
+const PYTHON_PATTERN =
+  /(#[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|((?!))|(\b\d+(?:\.\d+)?(?:e[-+]?\d+)?\b)|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)/gm;
+
+interface Lexicon {
+  pattern: RegExp;
+  keywords: Set<string>;
+  types: Set<string>;
+}
+
+const LEXICONS: Record<'c' | 'java' | 'python', Lexicon> = {
+  c: { pattern: C_PATTERN, keywords: C_KEYWORDS, types: C_TYPES },
+  java: { pattern: C_PATTERN, keywords: JAVA_KEYWORDS, types: JAVA_TYPES },
+  python: { pattern: PYTHON_PATTERN, keywords: PYTHON_KEYWORDS, types: PYTHON_TYPES },
+};
+
+function tokenizeWith(code: string, { pattern, keywords, types }: Lexicon): Token[] {
   const tokens: Token[] = [];
   let last = 0;
-  for (const m of code.matchAll(C_PATTERN)) {
+  const classify = (word: string, fallback: TokenKind): TokenKind =>
+    keywords.has(word) ? 'keyword' : types.has(word) ? 'type' : fallback;
+  for (const m of code.matchAll(pattern)) {
     const idx = m.index ?? 0;
-    if (idx > last) tokens.push({ kind: 'plain', text: code.slice(last, idx) });
     const [text, comment, str, pre, num, fn, word] = m;
+    if (!text) continue;
+    if (idx > last) tokens.push({ kind: 'plain', text: code.slice(last, idx) });
     let kind: TokenKind = 'plain';
     if (comment) kind = 'comment';
     else if (str) kind = 'string';
     else if (pre) kind = 'preproc';
     else if (num) kind = 'number';
-    else if (fn) kind = C_KEYWORDS.has(fn) ? 'keyword' : C_TYPES.has(fn) ? 'type' : 'fn';
-    else if (word) kind = C_KEYWORDS.has(word) ? 'keyword' : C_TYPES.has(word) ? 'type' : 'plain';
+    else if (fn) kind = classify(fn, 'fn');
+    else if (word) kind = classify(word, 'plain');
     tokens.push({ kind, text });
     last = idx + text.length;
   }
@@ -72,7 +107,9 @@ function tokenizeShell(code: string): Token[] {
 export function tokenize(code: string, language: CodeLanguage): Token[] {
   switch (language) {
     case 'c':
-      return tokenizeC(code);
+    case 'java':
+    case 'python':
+      return tokenizeWith(code, LEXICONS[language]);
     case 'asm':
       return tokenizeAsm(code);
     case 'shell':

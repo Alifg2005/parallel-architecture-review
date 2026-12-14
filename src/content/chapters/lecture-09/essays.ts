@@ -123,4 +123,70 @@ printf("After: val = %d\\n", val);`,
     ],
     whyItMatters: 'It separates the two halves of lastprivate: the copy behaves like private inside the loop, and only the final copy-out is special.',
   },
+  {
+    id: 'l09-e08',
+    style: 'find-fix',
+    prompt: 'This directive does not compile. Find the error, correct the directive, and give the value of b after the loop.',
+    code: `int n = 10, a = 5, b = 0;
+
+#pragma omp parallel for default(none) shared(n, a, b) reduction(+:b)
+for (int i = 0; i < n; i++)
+    b += a + i;
+
+printf("b = %d\\n", b);`,
+    codeLanguage: 'c',
+    keyConcepts: ['One data-sharing attribute per variable', 'b listed twice', 'shared(n, a) reduction(+:b)', 'Loop index private automatically', 'Result 95'],
+    modelAnswer: [
+      '**Error:** `b` appears in **two** data-sharing clauses, `shared` and `reduction`. A variable can have only one data-sharing attribute in a construct, so the compiler rejects the directive.',
+      '**Fix:** `#pragma omp parallel for default(none) shared(n, a) reduction(+:b)`. `n` and `a` are only read, so they are shared. `b` accumulates, so it is a reduction variable. The loop index `i` is private automatically.',
+      'Result: Σ (5 + i) for i = 0 … 9 = 50 + 45 = **95**, printed as `b = 95` on every run.',
+    ],
+    whyItMatters: '`default(none)` forces explicit choices, and each choice must be unique. Reading compiler errors about data-sharing clauses is part of using it well.',
+  },
+  {
+    id: 'l09-e09',
+    style: 'predict-output',
+    prompt: 'What does this program print? Explain the value of each variable.',
+    code: `#include <stdio.h>
+
+int main(void) {
+    int x = 0, y = 7;
+
+    #pragma omp parallel for shared(x) firstprivate(y)
+    for (int i = 0; i < 4; i++) {
+        y = y + i;           // changes this thread's copy only
+        #pragma omp critical
+        x = x + 1;
+    }
+
+    printf("x = %d, y = %d\\n", x, y);
+    return 0;
+}`,
+    codeLanguage: 'c',
+    keyConcepts: ['Shared x protected by critical', 'Four increments', 'firstprivate copies start at 7', 'Copies are discarded', 'Deterministic output'],
+    modelAnswer: [
+      'Output: **`x = 4, y = 7`**, on every run and with any number of threads.',
+      '`x` is shared, and each of the 4 iterations adds 1 inside a critical section, so no update is lost: 0 + 4 = 4.',
+      '`y` is `firstprivate`: each thread gets its own copy, initialised to 7, and changes only that copy. `firstprivate` does not copy anything back, so after the loop the original `y` is still 7.',
+      'The values the private copies reach inside the loop depend on which iterations each thread runs, but they never affect the printed result.',
+    ],
+    whyItMatters: 'Predicting output with mixed clauses tests whether you know which changes survive the region and which are discarded.',
+  },
+  {
+    id: 'l09-e10',
+    style: 'complete-explanation',
+    prompt: 'Complete the table by filling blanks [1]–[8]. | Clause | Copy per thread? | Initial value inside | Value of the original after the region | — shared | [1] | whatever it holds | [2] | — private | yes | [3] | [4] | — firstprivate | yes | [5] | [6] | — lastprivate | yes | [7] | [8] |',
+    keyConcepts: ['shared: one variable', 'private: undefined start, original unchanged', 'firstprivate: copy-in', 'lastprivate: copy-out of last iteration'],
+    modelAnswer: [
+      '[1] **No**: there is one variable, used by all threads.',
+      '[2] Whatever the threads **last wrote** (unsynchronised writes are a race).',
+      '[3] **Undefined**: private copies are not initialised.',
+      '[4] **Unchanged**: the private copies are discarded.',
+      '[5] The value the variable had **before** the region (copy in).',
+      '[6] **Unchanged**: firstprivate does not copy anything back.',
+      '[7] **Undefined**: like private.',
+      '[8] The value from the **sequentially last iteration**, in loop order (copy out).',
+    ],
+    whyItMatters: 'Having this table memorised lets you predict most data-sharing questions in seconds.',
+  },
 ];

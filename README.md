@@ -11,7 +11,7 @@ For every available lecture, it provides a structured review, essay practice wit
 - **Runtime:** a pure static SPA. There is no backend, no database, no login, and no AI or API calls.
 - **Privacy:** progress and theme are stored only in the visitor's browser (`localStorage`).
 
-## Contents (midterm scope: Lectures 1–6)
+## Contents
 
 | # | Lecture | Source used |
 |---|---------|-------------|
@@ -25,9 +25,14 @@ For every available lecture, it provides a structured review, essay practice wit
 | 8 | Parallel Programming – OpenMP Race Conditions | PDF (text + rendered image slides) |
 | 9 | Parallel Programming – OpenMP Data-Sharing | PDF |
 | 10 | Parallel Programming – OpenMP Loop Scheduling | PDF (text + rendered diagram slides) |
+| 11 | Amdahl's Law and Efficiency | PDF (text + rendered chart/DAG slides) |
+| 12 | Matrix Multiplication in C, Java, and Python | PDF (text + rendered code/chart slides) |
 
-Each lecture has a review page, 6–9 essay prompts, and exactly 20 validated quiz questions
-(200 questions and 74 essay prompts in total).
+Each lecture has a review page, 7–10 essay prompts, and exactly 20 validated quiz questions
+(240 questions and 117 essay prompts in total). Essay practice includes programming questions
+(predict the output, complete the code, find and fix the error, explain or compare code, trace the
+execution, complete the explanation) wherever a lecture has suitable code or calculations. Code is
+highlighted for C, Java, Python and assembly.
 
 ## Local development
 
@@ -55,7 +60,7 @@ npm run dev          # start the dev server at http://localhost:5173
 
 ```
 src/content/
-  course.ts                 owner, course name, midterm info, planned lecture list
+  course.ts                 owner, course name, final exam checklist tasks, planned lecture list
   schema.ts                 types for chapters, review blocks, essays, quiz questions
   validate.ts               validation rules (exactly 20 questions, 4 distinct options, …)
   registry.ts               auto-discovers chapters/*/index.ts with import.meta.glob

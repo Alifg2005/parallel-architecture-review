@@ -113,4 +113,106 @@ pthread_create(&child1, NULL, myfunc1, &i);`,
     ],
     whyItMatters: 'Correctness and performance both depend on how locks are used. This shows that you understand the trade-off.',
   },
+  {
+    id: 'l05-e08',
+    style: 'find-fix',
+    prompt: 'This program should print "Hello from thread 0" … "Hello from thread 3", one line per thread, but the numbers it prints are often wrong or repeated. Find the bug and fix it.',
+    code: `#include <stdio.h>
+#include <pthread.h>
+#define NUM_THREADS 4
+
+void *hello(void *arg) {
+    int id = *(int *)arg;
+    printf("Hello from thread %d\\n", id);
+    return NULL;
+}
+
+int main(void) {
+    pthread_t tid[NUM_THREADS];
+    for (int i = 0; i < NUM_THREADS; i++)
+        pthread_create(&tid[i], NULL, hello, &i);
+    for (int i = 0; i < NUM_THREADS; i++)
+        pthread_join(tid[i], NULL);
+    return 0;
+}`,
+    codeLanguage: 'c',
+    keyConcepts: ['Every thread gets the same address &i', 'The loop keeps changing i', 'Loop variable goes out of scope', 'One separate variable per thread', 'Lifetime of the argument'],
+    modelAnswer: [
+      '**Bug:** every thread receives the **same address**, `&i`. Each thread reads `*arg` at some later time, when the loop may already have incremented `i`, so several threads can print the same number, or skip numbers. After the first loop ends, that `i` no longer exists, so a late thread could even read an invalid location.',
+      '**Fix:** give each thread its own variable that stays valid until the thread has read it:',
+      '`int ids[NUM_THREADS];` before the loop, then inside the loop `ids[i] = i; pthread_create(&tid[i], NULL, hello, &ids[i]);`.',
+      'Each thread now prints its own ID exactly once. The **order** of the four lines can still vary, because thread scheduling is not deterministic.',
+    ],
+    whyItMatters: 'Passing the address of a loop variable is one of the most common Pthreads bugs. It compiles cleanly and fails only some of the time.',
+  },
+  {
+    id: 'l05-e09',
+    style: 'complete-code',
+    prompt: 'Complete the five missing lines so that four threads safely increment a shared counter, then give the output.',
+    code: `#include <stdio.h>
+#include <pthread.h>
+
+int counter = 0;
+pthread_mutex_t lock;
+
+void *work(void *arg) {
+    /* (1) */
+    counter += 1;
+    /* (2) */
+    return NULL;
+}
+
+int main(void) {
+    pthread_t t[4];
+    /* (3) */
+    for (int i = 0; i < 4; i++)
+        pthread_create(&t[i], NULL, work, NULL);
+    for (int i = 0; i < 4; i++)
+        /* (4) */;
+    /* (5) */
+    printf("counter = %d\\n", counter);
+    return 0;
+}`,
+    codeLanguage: 'c',
+    keyConcepts: ['pthread_mutex_lock / unlock around the update', 'pthread_mutex_init before use', 'pthread_join every thread', 'pthread_mutex_destroy at the end', 'Deterministic result'],
+    modelAnswer: [
+      '**(1)** `pthread_mutex_lock(&lock);` enters the critical section.',
+      '**(2)** `pthread_mutex_unlock(&lock);` leaves it. Forgetting this line would deadlock the other threads.',
+      '**(3)** `pthread_mutex_init(&lock, NULL);` initialises the mutex before any thread uses it.',
+      '**(4)** `pthread_join(t[i], NULL)` waits for every thread, so the final value is complete.',
+      '**(5)** `pthread_mutex_destroy(&lock);` frees the mutex once no thread needs it.',
+      'Output: `counter = 4`, every time. The mutex prevents lost updates, and the joins guarantee that all four increments finish before the print.',
+    ],
+    whyItMatters: 'The init → lock → unlock → destroy lifecycle, plus joining before using the results, is the complete pattern for shared counters in Pthreads.',
+  },
+  {
+    id: 'l05-e10',
+    style: 'predict-output',
+    prompt: 'List every possible output of this program and explain which parts of the order are guaranteed.',
+    code: `#include <stdio.h>
+#include <pthread.h>
+
+void *f1(void *p) { printf("Function1 called - %d\\n", *(int *)p); return NULL; }
+void *f2(void *p) { printf("Function2 called - %d\\n", *(int *)p); return NULL; }
+
+int main(void) {
+    pthread_t c1, c2;
+    int i = 4, j = 10;
+    pthread_create(&c1, NULL, f1, &i);
+    pthread_create(&c2, NULL, f2, &j);
+    pthread_join(c1, NULL);
+    pthread_join(c2, NULL);
+    printf("No more Children!\\n");
+    return 0;
+}`,
+    codeLanguage: 'c',
+    assumptions: ['Each `printf` call writes its whole line without being interleaved with another thread\'s line.'],
+    keyConcepts: ['Values passed through void*', 'Thread order not guaranteed', 'pthread_join orders the last line', 'Two possible outputs'],
+    modelAnswer: [
+      'Each thread receives a pointer to its own variable, so the values are fixed: f1 prints 4 and f2 prints 10.',
+      'The two threads may run in either order, so there are **two** possible outputs. Output 1: `Function1 called - 4`, `Function2 called - 10`, `No more Children!`. Output 2: `Function2 called - 10`, `Function1 called - 4`, `No more Children!`.',
+      '"No more Children!" is **always last**, because main joins both threads before printing it. The order of the first two lines is **not** guaranteed, because creating c1 first does not mean it runs first.',
+    ],
+    whyItMatters: 'Predicting threaded output means separating what synchronisation guarantees (the join) from what the scheduler decides (the order of the threads).',
+  },
 ];

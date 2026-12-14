@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from './App';
 import { THEME_KEY } from './lib/theme';
-import { chapters } from './content/registry';
+import { chapters, getCourseScope } from './content/registry';
+import { PROGRESS_KEY } from './lib/progress';
 
 function renderAt(path: string) {
   return render(
@@ -15,17 +16,33 @@ function renderAt(path: string) {
 }
 
 describe('routes', () => {
-  it('home page shows branding, midterm info and a card for every lecture', () => {
+  it('home page shows branding, the final exam checklist and a card for every lecture', () => {
     renderAt('/');
     expect(screen.getByRole('heading', { level: 1, name: /Parallel Computer Architecture/ })).toBeInTheDocument();
     expect(screen.getAllByText('Ali Feras Alghanim').length).toBeGreaterThan(0);
-    expect(screen.getByRole('heading', { name: /Lectures 1–6/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Final Exam Checklist' })).toBeInTheDocument();
+    expect(screen.queryByText(/midterm/i)).not.toBeInTheDocument();
+    const lectureList = screen.getByRole('list', { name: 'Lecture progress' });
+    expect(within(lectureList).getAllByRole('listitem')).toHaveLength(getCourseScope().length);
+    expect(within(lectureList).getAllByRole('link').length).toBe(chapters.length);
     expect(screen.queryByText('Week 9')).not.toBeInTheDocument();
     expect(screen.queryByText('To be announced')).not.toBeInTheDocument();
     for (const title of ['Why Parallel Computing?', 'MultiCore Processors', 'PThreads', 'Parallel Programming Using OpenMP']) {
       expect(screen.getAllByRole('link', { name: title }).length).toBeGreaterThan(0);
     }
     expect(screen.queryByText('Not yet added')).not.toBeInTheDocument();
+  });
+
+  it('final exam tasks can be ticked and the choice is saved', async () => {
+    const user = userEvent.setup();
+    renderAt('/');
+    const task = screen.getByRole('checkbox', { name: /Practise the MCQs/ });
+    expect(task).not.toBeChecked();
+    await user.click(task);
+    expect(task).toBeChecked();
+    expect(JSON.parse(localStorage.getItem(PROGRESS_KEY)!).finalChecklist['practise-mcqs']).toBe(true);
+    await user.click(task);
+    expect(task).not.toBeChecked();
   });
 
   it('renders a lecture review with objectives, exam points and quick revision', () => {

@@ -102,4 +102,101 @@ ave = ave / MAX;`,
     ],
     whyItMatters: 'Applying all three tools to a fresh example checks that you can choose and place them correctly, not just recite them.',
   },
+  {
+    id: 'l08-e08',
+    style: 'find-fix',
+    prompt: 'Trace this code, identify the race condition, and fix it. What should the final sum be?',
+    code: `#include <stdio.h>
+#include <omp.h>
+
+double data[10];
+
+int main(void) {
+    double sum = 0.0;
+
+    #pragma omp parallel for
+    for (int i = 0; i < 10; i++)
+        data[i] = i * 1.1;
+
+    #pragma omp parallel for
+    for (int i = 0; i < 10; i++) {
+        sum += data[i];
+        printf("sum: %f\\n", sum);
+    }
+    return 0;
+}`,
+    codeLanguage: 'c',
+    keyConcepts: ['First loop is safe (distinct elements)', 'sum is shared', 'Read-modify-write race', 'reduction(+:sum)', 'Printing a running total is meaningless'],
+    modelAnswer: [
+      '**First loop:** safe. Each iteration writes its own `data[i]`.',
+      '**Second loop:** `sum` is shared, and `sum += data[i]` is a read-modify-write, so concurrent updates can be lost. That is a race condition. The `printf` inside the loop also prints intermediate values from different threads in an unpredictable order, so the "running sum" lines are meaningless.',
+      '**Fix:** `#pragma omp parallel for reduction(+:sum)` on the second loop, with the `printf` moved after the loop so it prints once. `critical` or `atomic` around the update would also be correct, but slower.',
+      'Expected result: 1.1 × (0 + 1 + … + 9) = 1.1 × 45 = **49.5**.',
+    ],
+    whyItMatters: 'Real code mixes safe and unsafe loops. Telling them apart by checking which iterations write the same location is the essential skill.',
+  },
+  {
+    id: 'l08-e09',
+    style: 'compare-code',
+    prompt: 'Compare these two correct ways of protecting the accumulation. How do they differ in what is protected and in cost, and which is better here? Is there a better option than either?',
+    code: `// Version A: critical
+#pragma omp parallel for private(x)
+for (long k = 0; k < steps; k++) {
+    x = (k + 0.5) * width;
+    #pragma omp critical
+    pi += 4.0 / (1.0 + x * x);
+}
+
+// Version B: atomic
+#pragma omp parallel for private(x)
+for (long k = 0; k < steps; k++) {
+    x = (k + 0.5) * width;
+    #pragma omp atomic
+    pi += 4.0 / (1.0 + x * x);
+}`,
+    codeLanguage: 'c',
+    keyConcepts: ['Both correct', 'critical serialises the whole statement', 'atomic protects only the update of pi', 'Right-hand side computed in parallel under atomic', 'reduction is best'],
+    modelAnswer: [
+      '**Correctness:** both are correct. `x` is private, and every update of `pi` is protected.',
+      '**Version A:** the critical section admits one thread at a time to the **whole statement**, including the division, using a lock. Threads queue on every iteration. In the sample run it took about 0.44 s.',
+      '**Version B:** `atomic` protects only the **memory update** of `pi`. The expression on the right is evaluated in parallel, and the update can use a hardware instruction, giving much lower overhead (about 0.055 s in the sample run).',
+      'Version B is better for a single scalar update. Better still is `reduction(+:pi)`, which removes per-iteration synchronisation altogether (about 0.004 s).',
+    ],
+    whyItMatters: 'Choosing the lightest synchronisation that is still correct can change run time by orders of magnitude.',
+  },
+  {
+    id: 'l08-e10',
+    style: 'complete-code',
+    prompt: 'Complete the parallel π program: (1) start the timer, (2) add the clauses that make the loop correct and fast, and (3) compute the elapsed time.',
+    code: `#include <stdio.h>
+#include <omp.h>
+
+static long steps = 1000000;
+
+int main(void) {
+    double width = 1.0 / (double)steps;
+    double x, pi = 0.0;
+    /* (1) */
+
+    #pragma omp parallel for /* (2) */
+    for (long k = 0; k < steps; k++) {
+        x = (k + 0.5) * width;
+        pi += 4.0 / (1.0 + x * x);
+    }
+    pi *= width;
+
+    double elapsed = /* (3) */;
+    printf("pi = %.15f, time = %f s\\n", pi, elapsed);
+    return 0;
+}`,
+    codeLanguage: 'c',
+    keyConcepts: ['omp_get_wtime()', 'private(x)', 'reduction(+:pi)', 'pi *= width stays serial', 'Wall-clock difference'],
+    modelAnswer: [
+      '**(1)** `double t0 = omp_get_wtime();` records the wall-clock start time in seconds.',
+      '**(2)** `private(x) reduction(+:pi)`. `x` is a per-iteration temporary, so each thread needs its own. `pi` is an accumulator, so each thread sums privately and the partial sums are combined at the end.',
+      '**(3)** `omp_get_wtime() - t0`.',
+      'The final `pi *= width;` runs once, after the loop\'s implicit join, so it needs no protection. The printed value is close to 3.141592653589793 on every run.',
+    ],
+    whyItMatters: 'This is the complete, correct pattern for an OpenMP accumulation: private temporaries, a reduction for the result, and wall-clock timing around the region.',
+  },
 ];
