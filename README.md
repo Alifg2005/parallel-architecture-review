@@ -1,6 +1,6 @@
 # Parallel Computer Architecture — Review Platform
 
-A static study site for **Parallel Computer Architecture**, built by **Ali Feras Alghanim**.
+A static study site for **Parallel Computer Architecture**, by **Ali Feras Alghanim**.
 For every available lecture, it provides a structured review, essay practice with model answers, and a
 20-question multiple-choice quiz with scored results and explanations.
 
@@ -10,6 +10,12 @@ For every available lecture, it provides a structured review, essay practice wit
 - **Stack:** Vite · React 19 · TypeScript (strict) · Tailwind CSS v4 · React Router · Lucide · Motion · Vitest
 - **Runtime:** a pure static SPA. There is no backend, no database, no login, and no AI or API calls.
 - **Privacy:** progress and theme are stored only in the visitor's browser (`localStorage`).
+
+## AI-assisted development
+
+This is an AI-assisted project. I planned and organized the course content, gave AI tools the
+instructions and context, guided the development, reviewed the generated results and requested
+improvements. AI tools generated the code.
 
 ## Contents
 
