@@ -6,11 +6,19 @@ export interface QuizState {
   phase: QuizPhase;
   current: number;
   selections: Selection[];
+  /**
+   * Questions whose answer has been checked (Instant Feedback). A checked answer is locked and keeps
+   * showing its feedback, even if the mode is switched off later.
+   */
+  revealed: boolean[];
   result: QuizResult | null;
 }
 
 export type QuizAction =
-  | { type: 'select'; question: number; option: number }
+  /** `check: true` (Instant Feedback) checks and locks the answer as soon as it is chosen. */
+  | { type: 'select'; question: number; option: number; check?: boolean }
+  /** Checks a question that already has an answer (Instant Feedback switched on later). */
+  | { type: 'reveal'; question: number }
   | { type: 'goto'; question: number }
   | { type: 'next' }
   | { type: 'prev' }
@@ -20,7 +28,19 @@ export type QuizAction =
   | { type: 'retry' };
 
 export function initialQuizState(total: number): QuizState {
-  return { phase: 'answering', current: 0, selections: Array<Selection>(total).fill(null), result: null };
+  return {
+    phase: 'answering',
+    current: 0,
+    selections: Array<Selection>(total).fill(null),
+    revealed: Array<boolean>(total).fill(false),
+    result: null,
+  };
+}
+
+function withRevealed(state: QuizState, question: number): boolean[] {
+  const revealed = state.revealed.slice();
+  revealed[question] = true;
+  return revealed;
 }
 
 export function quizReducer(state: QuizState, action: QuizAction): QuizState {
@@ -28,10 +48,16 @@ export function quizReducer(state: QuizState, action: QuizAction): QuizState {
   switch (action.type) {
     case 'select': {
       if (state.phase === 'submitted') return state; // answers are locked after submission
+      if (state.revealed[action.question]) return state; // a checked answer cannot be changed
       const selections = state.selections.slice();
       selections[action.question] = action.option;
-      return { ...state, selections };
+      return { ...state, selections, revealed: action.check ? withRevealed(state, action.question) : state.revealed };
     }
+    case 'reveal':
+      // Never reveal an unanswered question, and never change anything after submission.
+      if (state.phase === 'submitted' || state.selections[action.question] == null) return state;
+      if (state.revealed[action.question]) return state;
+      return { ...state, revealed: withRevealed(state, action.question) };
     case 'goto':
       if (state.phase === 'submitted') return state;
       return { ...state, phase: 'answering', current: Math.min(Math.max(action.question, 0), last) };

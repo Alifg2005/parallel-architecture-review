@@ -6,6 +6,10 @@ export const essays: EssayQuestion[] = [
     style: 'define-explain',
     prompt: 'Define a race condition. Using `total += v;` as an example, explain step by step how an update can be lost when two threads run it at the same time.',
     keyConcepts: ['Shared data modified concurrently', 'Result depends on timing', 'Read-modify-write is three steps', 'Interleaving', 'Lost update'],
+    shortAnswer: [
+      'A **race condition**: threads access and modify shared data without synchronisation, so the result depends on timing.',
+      '`total += v` is read → add → write. With `total` = 10, A and B both read 10; A writes 11, B writes 12. The result is 12 instead of 13: A\'s update is **lost**.',
+    ],
     modelAnswer: [
       'A **race condition** occurs when several threads access and modify shared data at the same time without synchronisation, so the outcome depends on the unpredictable timing of the threads.',
       '`total += v;` looks like one operation but is really three: read `total`, add `v`, write the result back.',
@@ -26,6 +30,10 @@ for (long k = 0; k < steps; k++) {
 }
 pi *= width;`,
     keyConcepts: ['x is shared', 'Temporary overwritten', 'pi read-modify-write', 'private(x)', 'reduction(+:pi)'],
+    shortAnswer: [
+      'Races: `x` is shared (threads overwrite each other\'s `x`), and `pi += …` is an unprotected read-modify-write (lost updates).',
+      'Fix: `#pragma omp parallel for private(x) reduction(+:pi)` (or declare `double x` inside the loop).',
+    ],
     modelAnswer: [
       '**Race 1:** `x` is declared outside the parallel region, so it is shared. One thread can overwrite `x` after another thread assigns it but before that thread uses it, so a wrong height is added.',
       '**Race 2:** `pi += …` is an unprotected read-modify-write on a shared variable, so updates are lost.',
@@ -39,6 +47,11 @@ pi *= width;`,
     style: 'compare-contrast',
     prompt: 'Compare `#pragma omp critical` and `#pragma omp atomic`. When should each be used?',
     keyConcepts: ['critical: any block', 'One thread at a time (lock)', 'atomic: single memory update', 'Right-hand side not atomic', 'Hardware instructions, lower overhead', 'Code segments vs data variables'],
+    shortAnswer: [
+      '**critical** locks a whole **code block** of any size; general but high overhead (heavy contention when used every iteration).',
+      '**atomic** makes only a single **memory update** indivisible, usually via a hardware instruction; much cheaper (about 8× faster than critical for π).',
+      'Prefer atomic for a simple update; use critical when several operations must happen together.',
+    ],
     modelAnswer: [
       '`critical` is completely general: it can surround any block of code, and the runtime ensures only one thread at a time executes it, using a lock. Other threads wait, so frequent use causes heavy contention. In the π example it was over 100× slower than serial.',
       '`atomic` applies to a single statement and makes only the **memory update** (a write or read-modify-write) indivisible. The expression on the right is evaluated normally. The compiler can use special hardware instructions, so overhead is much lower. In the π example it was about 8× faster than critical.',
@@ -51,6 +64,10 @@ pi *= width;`,
     style: 'define-explain',
     prompt: 'Explain how the `reduction` clause works and why it is usually the fastest way to compute a sum in parallel. Which operators can be used?',
     keyConcepts: ['Private copy per thread', 'Initialised to operator identity', 'No per-iteration synchronisation', 'Combined at end of region', 'Valid operators; no division'],
+    shortAnswer: [
+      '`reduction(op:var)` gives each thread a private copy initialised to the operator\'s identity (0 for +, 1 for *); threads update privately with no locking, and copies are combined once at the end. That single combine step is why it is fastest.',
+      'Operators: `+ - * & | ^ && ||`, `min`, `max` (not division, which depends on order).',
+    ],
     modelAnswer: [
       '`reduction(op:var)` gives each thread a **private copy** of `var`, initialised to the identity value of the operator (0 for +, 1 for *). Each thread updates only its own copy, so no synchronisation is needed inside the loop.',
       'At the end of the region, the private copies are **combined** with the operator into the original variable. That is one short combining step instead of a million locked updates, which is why reduction was by far the fastest correct π version.',
@@ -64,6 +81,10 @@ pi *= width;`,
     style: 'discuss',
     prompt: 'The π program was benchmarked as serial, naive parallel, critical, atomic and reduction. Discuss the results and what they teach about synchronisation overhead.',
     keyConcepts: ['Naive: wrong and slower', 'critical: correct but slowest', 'atomic: much faster', 'reduction: fastest correct', 'Synchronisation per iteration is expensive'],
+    shortAnswer: [
+      '**Naive:** wrong (≈ 0.90) and slow. **critical:** correct but ≈ 0.44 s, over 100× serial (lock every iteration). **atomic:** correct, ≈ 0.055 s. **reduction:** correct, ≈ 0.004 s (one combine at the end).',
+      'Lesson: synchronisation **frequency** dominates cost; let threads work privately and combine rarely. For tiny problems thread start-up can cancel the gain.',
+    ],
     modelAnswer: [
       'The **naive** parallel loop was both wrong (about 0.90) and slower than serial, which shows that adding threads without protecting shared data gives neither correctness nor speed.',
       '**critical** gave the right answer but took around 0.44 s, more than 100 times the serial time, because every iteration had to acquire the same lock and the threads mostly waited for each other.',
@@ -78,6 +99,10 @@ pi *= width;`,
     style: 'process',
     prompt: 'Describe how a program requests a number of threads in OpenMP and how it can find out how many it actually received. What guarantees does OpenMP give about the team size?',
     keyConcepts: ['omp_set_num_threads(n)', 'num_threads(n) clause', 'May receive fewer', 'omp_get_num_threads()', 'omp_get_thread_num()', 'Team size fixed for the region'],
+    shortAnswer: [
+      'Request threads with `omp_set_num_threads(n)` (later regions) or `num_threads(n)` (one region).',
+      'It is only a request: the team may be **smaller**. Use `omp_get_num_threads()` for the actual size and `omp_get_thread_num()` for IDs 0 … size − 1. The team size stays fixed for that region.',
+    ],
     modelAnswer: [
       'There are two ways to request threads: call the runtime routine `omp_set_num_threads(n)` before a region (it applies to later regions), or add `num_threads(n)` to a specific `parallel` directive (it applies to that region only).',
       'A request is not a guarantee. The implementation may provide **fewer** threads than requested, depending on system load and resources. Inside the region, `omp_get_num_threads()` returns the actual team size, and `omp_get_thread_num()` returns each thread\'s ID from 0 to size − 1.',
@@ -95,6 +120,11 @@ for (int i = 0; i < MAX; i++)
     ave += A[i];
 ave = ave / MAX;`,
     keyConcepts: ['ave is shared', 'critical fix', 'atomic fix', 'reduction fix', 'reduction fastest', 'Benchmark with omp_get_wtime'],
+    shortAnswer: [
+      'The race is on the shared `ave` (read-modify-write each iteration).',
+      'Fixes: `#pragma omp critical` or `#pragma omp atomic` before `ave += A[i];`, or `#pragma omp parallel for reduction(+:ave)`; keep the division after the loop.',
+      'Expected speed: reduction fastest, then atomic, then critical.',
+    ],
     modelAnswer: [
       'The race is on `ave`: every iteration performs a read-modify-write on this shared variable, so additions are lost and the average is wrong.',
       '**Fix 1:** put `#pragma omp critical` before `ave += A[i];`. **Fix 2:** put `#pragma omp atomic` before the same statement. **Fix 3:** use `#pragma omp parallel for reduction(+:ave)`. The final division stays outside the loop, executed once by the master thread.',
@@ -127,6 +157,10 @@ int main(void) {
 }`,
     codeLanguage: 'c',
     keyConcepts: ['First loop is safe (distinct elements)', 'sum is shared', 'Read-modify-write race', 'reduction(+:sum)', 'Printing a running total is meaningless'],
+    shortAnswer: [
+      'Loop 1 is safe (each iteration writes its own `data[i]`). Loop 2 races on `sum`, and its `printf` shows meaningless intermediate values.',
+      'Fix: `#pragma omp parallel for reduction(+:sum)` and print once after the loop. Final sum = 1.1 × 45 = **49.5**.',
+    ],
     modelAnswer: [
       '**First loop:** safe. Each iteration writes its own `data[i]`.',
       '**Second loop:** `sum` is shared, and `sum += data[i]` is a read-modify-write, so concurrent updates can be lost. That is a race condition. The `printf` inside the loop also prints intermediate values from different threads in an unpredictable order, so the "running sum" lines are meaningless.',
@@ -156,6 +190,11 @@ for (long k = 0; k < steps; k++) {
 }`,
     codeLanguage: 'c',
     keyConcepts: ['Both correct', 'critical serialises the whole statement', 'atomic protects only the update of pi', 'Right-hand side computed in parallel under atomic', 'reduction is best'],
+    shortAnswer: [
+      'Both are correct (`x` is private, `pi` updates are protected).',
+      '**A (critical):** locks the whole statement, so threads queue every iteration (≈ 0.44 s). **B (atomic):** protects only the update of `pi`, using hardware support (≈ 0.055 s), so B is better.',
+      'Best: `reduction(+:pi)`, with no per-iteration synchronisation (≈ 0.004 s).',
+    ],
     modelAnswer: [
       '**Correctness:** both are correct. `x` is private, and every update of `pi` is protected.',
       '**Version A:** the critical section admits one thread at a time to the **whole statement**, including the division, using a lock. Threads queue on every iteration. In the sample run it took about 0.44 s.',
@@ -191,6 +230,10 @@ int main(void) {
 }`,
     codeLanguage: 'c',
     keyConcepts: ['omp_get_wtime()', 'private(x)', 'reduction(+:pi)', 'pi *= width stays serial', 'Wall-clock difference'],
+    shortAnswer: [
+      '(1) `double t0 = omp_get_wtime();` (2) `private(x) reduction(+:pi)` (3) `omp_get_wtime() - t0`.',
+      '`pi *= width;` runs once after the loop, so it needs no protection. Output ≈ 3.141592653589793 every run.',
+    ],
     modelAnswer: [
       '**(1)** `double t0 = omp_get_wtime();` records the wall-clock start time in seconds.',
       '**(2)** `private(x) reduction(+:pi)`. `x` is a per-iteration temporary, so each thread needs its own. `pi` is an accumulator, so each thread sums privately and the partial sums are combined at the end.',

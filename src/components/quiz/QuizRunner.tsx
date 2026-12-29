@@ -3,9 +3,12 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, ListChecks } from 'lucide-react';
 import type { QuizQuestion } from '../../content/schema';
 import { scoreQuiz, type QuizResult } from '../../lib/quiz';
+import { useSettings } from '../../lib/settings';
+import { OPTION_LETTERS } from '../../content/schema';
 import { Button } from '../ui/Button';
 import { ProgressBar } from '../ui/ProgressBar';
-import { QuestionNavigator } from './QuestionNavigator';
+import { InstantFeedbackToggle } from './InstantFeedbackToggle';
+import { QuestionNavigator, type NavigatorFeedback } from './QuestionNavigator';
 import { QuestionView } from './QuestionView';
 import { QuizResults } from './QuizResults';
 import { SubmitSummary } from './SubmitSummary';
@@ -23,6 +26,7 @@ const LETTER_KEYS: Record<string, number> = { a: 0, b: 1, c: 2, d: 3, '1': 0, '2
 /** Generic quiz engine: works for any chapter's `quiz` array. */
 export function QuizRunner({ questions, reviewHref, essaysHref, onSubmit }: QuizRunnerProps) {
   const [state, dispatch] = useReducer(quizReducer, questions.length, initialQuizState);
+  const { instantFeedback } = useSettings();
   const submittedRef = useRef(false);
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -54,6 +58,12 @@ export function QuizRunner({ questions, reviewHref, essaysHref, onSubmit }: Quiz
     topRef.current?.scrollIntoView({ block: 'nearest' });
   }, [current, phase]);
 
+  // Instant Feedback switched on with the current question already answered: check it now.
+  const currentAnswered = state.selections[current] != null;
+  useEffect(() => {
+    if (instantFeedback && phase === 'answering' && currentAnswered) dispatch({ type: 'reveal', question: current });
+  }, [instantFeedback, phase, current, currentAnswered]);
+
   // Keyboard shortcuts: A–D or 1–4 select an option while answering.
   useEffect(() => {
     if (phase !== 'answering') return;
@@ -64,12 +74,12 @@ export function QuizRunner({ questions, reviewHref, essaysHref, onSubmit }: Quiz
       const option = LETTER_KEYS[e.key.toLowerCase()];
       if (option !== undefined) {
         e.preventDefault();
-        dispatch({ type: 'select', question: current, option });
+        dispatch({ type: 'select', question: current, option, check: instantFeedback });
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [phase, current]);
+  }, [phase, current, instantFeedback]);
 
   if (state.phase === 'submitted' && state.result) {
     return (
@@ -91,10 +101,26 @@ export function QuizRunner({ questions, reviewHref, essaysHref, onSubmit }: Quiz
   }
 
   const isLast = state.current === total - 1;
+  const selection = state.selections[state.current] ?? null;
+  const isChecked = state.revealed[state.current] === true && selection !== null;
+  // Checked questions are marked right or wrong in the navigator; unchecked ones reveal nothing.
+  const feedback: NavigatorFeedback[] = state.selections.map((s, i) =>
+    state.revealed[i] && s != null ? (s === questions[i]?.answer ? 'correct' : 'incorrect') : null,
+  );
+  const announcement =
+    state.phase === 'answering' && isChecked
+      ? selection === question.answer
+        ? `Question ${state.current + 1}: correct.`
+        : `Question ${state.current + 1}: incorrect. The correct answer is ${OPTION_LETTERS[question.answer]}.`
+      : '';
 
   return (
     <div ref={topRef} className="grid scroll-mt-24 gap-8 lg:grid-cols-[1fr_15rem] lg:gap-10">
       <div className="min-w-0 space-y-6">
+        <InstantFeedbackToggle />
+        <p className="sr-only" aria-live="polite">
+          {announcement}
+        </p>
         <div className="space-y-2.5">
           <div className="flex items-center justify-between text-sm">
             <span className="font-medium text-ink">
@@ -128,8 +154,11 @@ export function QuizRunner({ questions, reviewHref, essaysHref, onSubmit }: Quiz
                   question={question}
                   index={state.current}
                   total={total}
-                  selection={state.selections[state.current] ?? null}
-                  onSelect={(option) => dispatch({ type: 'select', question: state.current, option })}
+                  selection={selection}
+                  checked={isChecked}
+                  onSelect={(option) =>
+                    dispatch({ type: 'select', question: state.current, option, check: instantFeedback })
+                  }
                 />
               </motion.div>
             </AnimatePresence>
@@ -165,6 +194,7 @@ export function QuizRunner({ questions, reviewHref, essaysHref, onSubmit }: Quiz
           <p className="mb-3 font-mono text-[0.7rem] tracking-[0.16em] text-faint uppercase">Questions</p>
           <QuestionNavigator
             selections={state.selections}
+            feedback={feedback}
             current={state.phase === 'answering' ? state.current : -1}
             onGoto={(i) => dispatch({ type: 'goto', question: i })}
           />

@@ -3,6 +3,8 @@ import { CODE_ESSAY_STYLES, ESSAY_STYLE_LABELS, type Chapter } from './schema';
 export const QUIZ_LENGTH = 20;
 export const MAX_SAME_LETTER = 8;
 
+const answerLength = (parts: readonly string[]) => parts.reduce((n, p) => n + p.trim().length, 0);
+
 /** Returns a list of human-readable problems. An empty list means the chapter is valid. */
 export function validateChapter(chapter: Chapter, folderName?: string): string[] {
   const errors: string[] = [];
@@ -48,6 +50,10 @@ export function validateChapter(chapter: Chapter, folderName?: string): string[]
     if (e.keyConcepts.length < 3) err(`essay ${e.id} needs at least 3 key concepts`);
     if (e.modelAnswer.length === 0 || e.modelAnswer.some((p) => !p.trim()))
       err(`essay ${e.id} needs a model answer`);
+    if (!Array.isArray(e.shortAnswer) || e.shortAnswer.length === 0 || e.shortAnswer.some((p) => !p.trim()))
+      err(`essay ${e.id} needs a short answer`);
+    else if (answerLength(e.shortAnswer) >= answerLength(e.modelAnswer))
+      err(`essay ${e.id} has a short answer that is not shorter than its detailed answer`);
     if (!e.whyItMatters.trim()) err(`essay ${e.id} needs whyItMatters`);
     if (!new RegExp(`^${idPrefix}-e\\d{2}$`).test(e.id)) err(`essay id "${e.id}" must look like ${idPrefix}-eNN`);
     if (!(e.style in ESSAY_STYLE_LABELS)) err(`essay ${e.id} has an unknown style "${String(e.style)}"`);

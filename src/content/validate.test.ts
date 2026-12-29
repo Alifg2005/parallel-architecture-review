@@ -42,6 +42,16 @@ describe('all registered chapters', () => {
       for (const e of chapter.essays) expect(e.modelAnswer.length).toBeGreaterThan(0);
     });
 
+    it('gives every essay a short answer that is shorter than, and not a copy of, its detailed answer', () => {
+      const length = (parts: string[]) => parts.join(' ').length;
+      for (const e of chapter.essays) {
+        expect(e.shortAnswer.length, e.id).toBeGreaterThan(0);
+        expect(e.shortAnswer.every((p) => p.trim().length > 0), e.id).toBe(true);
+        expect(length(e.shortAnswer), e.id).toBeLessThan(length(e.modelAnswer));
+        for (const p of e.shortAnswer) expect(e.modelAnswer, e.id).not.toContain(p);
+      }
+    });
+
     it('never references local files or the private folder in its content', () => {
       const text = JSON.stringify(chapter);
       expect(text).not.toMatch(/private-material/i);
@@ -74,6 +84,22 @@ describe('programming essay rules', () => {
     const c = clone(lecture01);
     c.essays[0]!.assumptions = ['  '];
     expect(validateChapter(c).join()).toMatch(/empty assumptions/);
+  });
+
+  it('requires a non-empty short answer', () => {
+    const c = clone(lecture01);
+    c.essays[0]!.shortAnswer = [];
+    expect(validateChapter(c).join()).toMatch(/needs a short answer/);
+    c.essays[0]!.shortAnswer = ['  '];
+    expect(validateChapter(c).join()).toMatch(/needs a short answer/);
+    delete (c.essays[1] as Partial<Chapter['essays'][number]>).shortAnswer;
+    expect(validateChapter(c).join()).toMatch(/l01-e02 needs a short answer/);
+  });
+
+  it('requires the short answer to be shorter than the detailed answer', () => {
+    const c = clone(lecture01);
+    c.essays[0]!.shortAnswer = [...c.essays[0]!.modelAnswer, 'More.'];
+    expect(validateChapter(c).join()).toMatch(/not shorter than its detailed answer/);
   });
 
   it('requires essay ids to carry the lecture number', () => {

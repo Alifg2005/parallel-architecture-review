@@ -92,7 +92,12 @@ export interface EssayQuestion {
   prompt: string;
   /** Concepts a strong answer should include. */
   keyConcepts: string[];
-  /** Model answer as paragraphs (or point-form lines). */
+  /**
+   * Short answer: the concise, complete study answer shown first (paragraphs or point-form lines).
+   * Written separately from `modelAnswer`, not truncated from it, and must be shorter.
+   */
+  shortAnswer: string[];
+  /** Detailed answer: the full model answer with reasoning, examples and working, shown on request. */
   modelAnswer: string[];
   /** Why these concepts matter / what the question is really testing. */
   whyItMatters: string;

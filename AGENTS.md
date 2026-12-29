@@ -27,7 +27,7 @@ not authorised any branding beyond the owner name and the course name.
 - It is a pure static SPA. There is **no** backend, database, auth, analytics, or runtime AI/API calls.
 - Content is TypeScript data in `src/content/chapters/*`. UI components never hard-code lecture content.
 - Chapters are discovered automatically by `src/content/registry.ts` using `import.meta.glob`.
-- Progress and theme are stored in `localStorage` only, through `src/lib/storage.ts`, which never throws.
+- Progress, theme and quiz settings (Instant Feedback) are stored in `localStorage` only, through `src/lib/storage.ts`, which never throws.
 - Deployed on Vercel. `vercel.json` rewrites all routes to `index.html` (SPA fallback).
 
 ```
@@ -103,7 +103,7 @@ A chapter is valid only if all of the following hold:
 2. Non-empty `title`, `description`, at least 3 `objectives`, and at least 3 review `sections`.
 3. Every review section has a unique id, a title, and at least one block.
 4. `examPoints` has at least 3 items and `quickRevision` has at least 5 items.
-5. Between 5 and 10 essay questions, each with prompt, ≥ 3 key concepts, a model answer, and `whyItMatters`.
+5. Between 5 and 10 essay questions, each with prompt, ≥ 3 key concepts, a short answer (`shortAnswer`, shorter than the detailed answer), a detailed model answer (`modelAnswer`), and `whyItMatters`.
    Essay ids are `lNN-eNN` with the chapter's own number. Code-based styles (`predict-output`,
    `complete-code`, `find-fix`, `explain-code`, `compare-code`) must include `code`; `codeLanguage`
    requires `code`; `assumptions`, if present, must be non-empty.
@@ -169,10 +169,20 @@ The registry excludes invalid chapters at runtime and logs the errors. The test 
 - Add programming questions only where the lecture has suitable code or calculations. Set `codeLanguage`
   (`c`, `java`, `python`, `asm`) and list any `assumptions` (thread count, schedule, inputs) needed for a
   single correct answer. Never claim a fixed output for nondeterministic thread order: ask for the
-  possible outputs instead. Model answers must give the corrected or completed code and the reasoning.
-- Each prompt has: `keyConcepts` (what a strong answer includes), `modelAnswer` (paragraphs or points),
-  `whyItMatters`, and, when helpful, a `structure` outline.
-- Model answers teach how to build an answer. They are not paragraphs to memorise.
+  possible outputs instead. For these questions the short answer gives the corrected or completed code (or the
+  output) and the key reason, and the detailed answer adds the full reasoning and code walkthrough.
+- Each prompt has: `keyConcepts` (what a strong answer includes), `shortAnswer`, `modelAnswer` (the detailed
+  answer), `whyItMatters`, and, when helpful, a `structure` outline. Every essay needs both answer levels.
+- **Short answer (`shortAnswer`):** concise, academically correct and complete enough to rely on in an exam.
+  It states the essential points in course terminology, without background or repetition, so it is suitable
+  for quick revision and memorisation. Write it on its own; never truncate or copy the detailed answer.
+  It must be shorter than the detailed answer (enforced by `validate.ts`). It is shown first, without any
+  click, on every essay card.
+- **Detailed answer (`modelAnswer`):** for deeper understanding. It explains the concepts and the reasoning
+  step by step, with examples, formulas, code walkthroughs and comparisons where relevant, and shows how a
+  full written answer is built. It is collapsed by default behind "Show detailed answer".
+- Both levels must agree with each other and with the lecture: formulas, numbers, outputs and code must be
+  consistent across the two levels. Do not nest the RichText styles (bold around `code` renders literally).
 
 ## 11. Chapter registration and discovery
 
@@ -247,5 +257,5 @@ Fix the failures you introduced. Never weaken a test or validation rule to get t
 ## 17. Preserve existing work
 
 Every change must keep all existing chapters, quizzes, essays, routes, and progress-storage keys
-working. Do not rename storage keys (`pca-theme`, `pca-progress-v1`) without a migration.
+working. Do not rename storage keys (`pca-theme`, `pca-progress-v1`, `pca-settings-v1`) without a migration.
 Do not delete or rewrite another lecture's content unless the owner asks for it.

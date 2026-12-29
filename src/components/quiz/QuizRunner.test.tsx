@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QuizRunner } from './QuizRunner';
 import { chapter } from '../../content/chapters/lecture-05';
 import type { QuizResult } from '../../lib/quiz';
+import { SETTINGS_KEY, resetSettingsCache } from '../../lib/settings';
 
 const questions = chapter.quiz;
 
@@ -110,5 +111,116 @@ describe('QuizRunner', () => {
     await user.click(screen.getByRole('button', { name: 'Submit quiz' }));
     const links = screen.getAllByRole('link', { name: /Back to lecture review/ });
     expect(links[0]).toHaveAttribute('href', '/lectures/lecture-05');
+  });
+
+  it('standard mode (the default) never reveals correctness or explanations before submission', async () => {
+    const { user } = setup();
+    expect(screen.getByRole('switch', { name: 'Instant Feedback' })).not.toBeChecked();
+    await user.click(optionRadio((questions[0]!.answer + 1) % 4));
+    expect(screen.queryByRole('region', { name: 'Answer feedback' })).not.toBeInTheDocument();
+    expect(screen.queryByText(questions[0]!.explanation)).not.toBeInTheDocument();
+    expect(screen.queryByText(/correct answer/i)).not.toBeInTheDocument();
+    // Answers can still be changed.
+    await user.click(optionRadio(questions[0]!.answer));
+    expect(optionRadio(questions[0]!.answer)).toBeChecked();
+  });
+});
+
+describe('QuizRunner with Instant Feedback', () => {
+  it('can be switched on and off, and remembers the choice', async () => {
+    const { user } = setup();
+    const toggle = screen.getByRole('switch', { name: 'Instant Feedback' });
+    await user.click(toggle);
+    expect(toggle).toBeChecked();
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY)!)).toEqual({ instantFeedback: true });
+    await user.click(toggle);
+    expect(toggle).not.toBeChecked();
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY)!)).toEqual({ instantFeedback: false });
+  });
+
+  it('starts switched on after a reload when it was saved', () => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ instantFeedback: true }));
+    resetSettingsCache();
+    setup();
+    expect(screen.getByRole('switch', { name: 'Instant Feedback' })).toBeChecked();
+  });
+
+  it('shows "Correct" and the explanation as soon as the right answer is chosen, then locks the question', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('switch', { name: 'Instant Feedback' }));
+    expect(screen.queryByRole('region', { name: 'Answer feedback' })).not.toBeInTheDocument();
+
+    const q = questions[0]!;
+    await user.click(optionRadio(q.answer));
+    const feedback = screen.getByRole('region', { name: 'Answer feedback' });
+    expect(feedback).toHaveTextContent('Correct');
+    expect(within(feedback).getByText(q.explanation)).toBeInTheDocument();
+    for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Question 1, correct' })).toBeInTheDocument();
+  });
+
+  it('shows "Incorrect", the correct letter and the explanation for a wrong answer', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('switch', { name: 'Instant Feedback' }));
+    const q = questions[0]!;
+    const wrong = (q.answer + 1) % 4;
+    await user.click(optionRadio(wrong));
+    const feedback = screen.getByRole('region', { name: 'Answer feedback' });
+    expect(feedback).toHaveTextContent(`Incorrect. The correct answer is ${'ABCD'[q.answer]}.`);
+    expect(within(feedback).getByText(q.explanation)).toBeInTheDocument();
+    // Keyboard shortcuts cannot change a checked answer.
+    await user.keyboard('abcd'[q.answer]!);
+    expect(optionRadio(wrong)).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Question 1, incorrect' })).toBeInTheDocument();
+  });
+
+  it('reveals nothing on unanswered questions while navigating, and keeps checked ones on return', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('switch', { name: 'Instant Feedback' }));
+    await user.click(optionRadio(questions[0]!.answer));
+    await user.click(screen.getByRole('button', { name: 'Next question' }));
+    await questionRadios(2);
+    expect(screen.queryByRole('region', { name: 'Answer feedback' })).not.toBeInTheDocument();
+    expect(screen.queryByText(questions[1]!.explanation)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Question 15, not answered' }));
+    await questionRadios(15);
+    expect(screen.queryByRole('region', { name: 'Answer feedback' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Question 1, correct' }));
+    await questionRadios(1);
+    expect(screen.getByRole('region', { name: 'Answer feedback' })).toHaveTextContent('Correct');
+  });
+
+  it('keeps scoring, submission and retry unchanged', async () => {
+    const { user, onSubmit } = setup();
+    await user.click(screen.getByRole('switch', { name: 'Instant Feedback' }));
+    await user.click(optionRadio(questions[0]!.answer));
+    await user.click(screen.getByRole('button', { name: 'Next question' }));
+    const q2 = await questionRadios(2);
+    await user.click(q2[(questions[1]!.answer + 1) % 4]!);
+
+    await user.click(screen.getByRole('button', { name: /Finish & review answers/ }));
+    await user.click(screen.getByRole('button', { name: 'Submit quiz' }));
+    expect(onSubmit.mock.calls[0]![0]).toMatchObject({ correct: 1, incorrect: 1, unanswered: 18, percentage: 5 });
+    expect(screen.getByRole('heading', { name: /You scored 1 out of 20 \(5%\)/ })).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: /Retry quiz/ })[0]!);
+    expect(screen.getByText('0/20 answered')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Answer feedback' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Question 1, not answered' })).toBeInTheDocument();
+    for (const radio of screen.getAllByRole('radio')) expect(radio).toBeEnabled();
+  });
+
+  it('checks an already-answered question when the mode is switched on, and keeps it locked if switched off', async () => {
+    const { user } = setup();
+    const wrong = (questions[0]!.answer + 1) % 4;
+    await user.click(optionRadio(wrong));
+    expect(screen.queryByRole('region', { name: 'Answer feedback' })).not.toBeInTheDocument();
+    const toggle = screen.getByRole('switch', { name: 'Instant Feedback' });
+    await user.click(toggle);
+    expect(screen.getByRole('region', { name: 'Answer feedback' })).toHaveTextContent('Incorrect');
+    await user.click(toggle);
+    // The answer was seen, so it stays checked and cannot be changed to inflate the score.
+    expect(optionRadio(wrong)).toBeChecked();
+    expect(optionRadio(questions[0]!.answer)).toBeDisabled();
   });
 });

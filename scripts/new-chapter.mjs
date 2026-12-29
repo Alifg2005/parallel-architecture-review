@@ -65,6 +65,7 @@ export const quickRevision: string[] = [];
   'essays.ts': `import type { EssayQuestion } from '../../schema';
 
 // TODO: 5–10 essay questions with ids l${nn}-e01, l${nn}-e02, …
+// Each needs a concise shortAnswer and a longer, detailed modelAnswer.
 export const essays: EssayQuestion[] = [];
 `,
   'quiz.ts': `import type { QuizQuestion } from '../../schema';

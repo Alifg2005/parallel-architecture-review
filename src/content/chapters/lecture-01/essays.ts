@@ -6,6 +6,10 @@ export const essays: EssayQuestion[] = [
     style: 'discuss',
     prompt: 'Explain why the processor industry moved from increasing clock speed to building multi-core processors around 2004.',
     keyConcepts: ['Exponential single-core growth (1985–2003)', 'Power density / thermal wall', 'Diminishing returns of frequency and ILP', 'More transistors per chip', 'Multiple cores on one chip'],
+    shortAnswer: [
+      'Until about 2004, performance grew through wider data paths, pipelining, ILP and higher clock rates. Higher clocks then hit the **power density (thermal) wall**: the chip could not be powered and cooled reliably, and ILP was largely exhausted.',
+      'Transistor counts kept rising, so manufacturers used them to put **multiple cores on one chip**. Performance now comes from thread-level parallelism, so software must be written to run in parallel.',
+    ],
     modelAnswer: [
       'From the mid-1980s to the early 2000s, single-processor performance grew exponentially through wider data paths, more efficient pipelining, instruction-level parallelism (superscalar and out-of-order execution) and rising clock rates.',
       'Higher clock rates, however, increased power consumption and heat. Around 2004, processors reached a **power density ("thermal") wall**: raising the frequency further gave diminishing returns because the chip could not be powered and cooled reliably. At the same time, ILP was largely tapped out, so a single thread could not use extra hardware effectively.',
@@ -20,6 +24,11 @@ export const essays: EssayQuestion[] = [
     style: 'compare-contrast',
     prompt: 'Compare instruction-level parallelism (ILP) and thread-level parallelism (TLP). Give an example of each.',
     keyConcepts: ['ILP: within one thread', 'Independence of instructions', 'TLP: across threads', 'Multi-core example', 'Who finds the parallelism'],
+    shortAnswer: [
+      '**ILP:** several independent instructions from **one thread** run at once (e.g. an add, a multiply and a load), exploited automatically by superscalar and out-of-order hardware.',
+      '**TLP:** **different threads** run at once on different cores (e.g. one thread handles input while another computes), and the programmer must create the threads.',
+      'ILP is limited by dependencies within one stream; TLP scales with the number of cores and became the main source of speedup after ILP stopped growing.',
+    ],
     modelAnswer: [
       '**ILP** is the CPU\'s ability to execute several instructions from **the same thread** at the same time. Example: an addition, a multiplication and a memory load that do not depend on each other can be executed simultaneously. Hardware techniques such as superscalar and out-of-order execution exploit ILP, so the programmer usually does not have to do anything.',
       '**TLP** is the parallel execution of **different threads**, from the same program or from different programs. Example: on a multi-core processor, one core runs a thread that handles user input while another core runs a thread doing background calculations. TLP requires the work to be divided into threads, usually by the programmer.',
@@ -33,6 +42,11 @@ export const essays: EssayQuestion[] = [
     style: 'compare-contrast',
     prompt: 'Compare supercomputers and data center clusters as two paradigms of high-performance computing.',
     keyConcepts: ['Few big tasks vs many small tasks', 'Custom vs consumer-grade hardware', 'Low latency vs throughput interconnect', 'Static vs dynamic scheduling', 'Programmer vs run-time manages resources'],
+    shortAnswer: [
+      '**Supercomputers:** a few very large tasks; custom, reliable hardware with a low-latency interconnect; minimal run-time, static scheduling; low-level model where the programmer manages resources.',
+      '**Data center clusters:** many small tasks; low-cost consumer hardware with a throughput-optimised interconnect; run-time handles reliability and dynamic allocation; high-level, data-centric model.',
+      'Supercomputers favour raw performance on single huge problems; clusters favour low cost, scalability and ease of programming.',
+    ],
     modelAnswer: [
       '**Supercomputers** target a few very large tasks. Their hardware is customised and optimised for reliability, with a low-latency interconnect. The run-time system is minimal and uses static scheduling. Applications use a low-level, processor-centric model in which the programmer manages resources.',
       '**Data center clusters** target many small tasks. They use consumer-grade hardware optimised for low cost and a throughput-optimised interconnect. Their run-time system provides reliability and allocates resources dynamically. Applications use a high-level, data-centric model in which the run-time system manages resources.',
@@ -46,6 +60,11 @@ export const essays: EssayQuestion[] = [
     style: 'define-explain',
     prompt: 'Explain the slogans "Power is free, transistors are expensive" and "Power is expensive, transistors are free". Which era does each describe?',
     keyConcepts: ['Single-core era', 'Multi-core era', 'Power wall', 'Transistors cannot all be powered at once', 'Power efficiency'],
+    shortAnswer: [
+      '"Power is free, transistors are expensive" = the **single-core era**: transistors were scarce, so they were spent on making one instruction stream fast.',
+      '"Power is expensive, transistors are free" = the **multi-core era** after the power wall: chips have more transistors than can be powered at once, so power efficiency limits performance.',
+      'This reversal is why designers now prefer several simpler, efficient cores over one large core.',
+    ],
     modelAnswer: [
       '"Power is free, transistors are expensive" describes the **single-core era**. Power consumption was not a major design concern, but transistors were limited and costly, so designers spent them carefully to make one instruction stream run fast.',
       '"Power is expensive, transistors are free" describes the **multi-core era** after the power wall. Manufacturing can now place more transistors on a chip than can be powered at the same time, so power efficiency, rather than transistor count, limits performance.',
@@ -58,6 +77,12 @@ export const essays: EssayQuestion[] = [
     style: 'process',
     prompt: 'Describe the four technology trends that produced exponential single-processor performance growth in the 1980s and 1990s.',
     keyConcepts: ['Wider data paths', 'Pipelining and CPI', 'ILP: superscalar, out-of-order', 'Clock rate increases'],
+    shortAnswer: [
+      '1. **Wider data paths** (4 → 64-bit): more data per operation.',
+      '2. **Better pipelining**: lower CPI (about 3.5 → 1.1).',
+      '3. **Instruction-level parallelism**: superscalar issue (up to about 4 per cycle) and out-of-order execution.',
+      '4. **Faster clock rates** (about 10 MHz → 3 GHz). All four approached physical or power limits by the early 2000s.',
+    ],
     modelAnswer: [
       '**Wider data paths:** processors grew from 4-bit to 8, 16, 32 and 64-bit, so each operation handled more data.',
       '**More efficient pipelining:** overlapping instruction stages reduced the average cycles per instruction (for example, from about 3.5 to about 1.1 CPI).',
@@ -72,6 +97,10 @@ export const essays: EssayQuestion[] = [
     style: 'discuss',
     prompt: 'Is a 2× speedup on a computer with 10 processors a good result? Discuss using the idea that "fast is not the same as efficient".',
     keyConcepts: ['Speedup', 'Efficiency = speedup / processors', 'Under-utilised hardware', 'Communication overhead', 'Role of programmer and hardware designer'],
+    shortAnswer: [
+      'It is faster but not efficient: efficiency = speedup ÷ processors = 2 ÷ 10 = **20%**, so 80% of the machine is wasted.',
+      'It may be acceptable if only finishing time matters, but it is a poor use of hardware. Typical causes are communication/synchronisation overhead, load imbalance and serial code.',
+    ],
     modelAnswer: [
       'The program is faster (twice as fast), but its **efficiency** is only speedup ÷ processors = 2 ÷ 10 = 0.2, or 20%. Eighty percent of the machine\'s potential is wasted.',
       'Whether that is "good" depends on context. If the goal is only to finish sooner and the processors would otherwise sit idle, 2× may be acceptable. As a use of hardware, however, it is poor.',
@@ -85,6 +114,9 @@ export const essays: EssayQuestion[] = [
     style: 'complete-explanation',
     prompt: 'Complete the explanation by filling blanks [1]–[6]: "Until about 2004, single-processor performance grew through wider data paths, more efficient pipelining (a lower [1]), [2] such as superscalar and out-of-order execution, and faster clock rates. Raising the clock further caused excessive [3] and heat, known as the [4] wall. Manufacturers therefore placed multiple [5] on one chip, so extra performance must now come from [6] parallelism written into software."',
     keyConcepts: ['CPI', 'Instruction-level parallelism', 'Power consumption', 'Power / thermal wall', 'Cores', 'Thread-level parallelism'],
+    shortAnswer: [
+      '[1] **CPI** · [2] **instruction-level parallelism (ILP)** · [3] **power consumption** · [4] **power density (thermal)** · [5] **cores** · [6] **thread-level** parallelism (TLP).',
+    ],
     modelAnswer: [
       '[1] **CPI** (cycles per instruction). Pipelining lowered it from about 3.5 to about 1.1.',
       '[2] **Instruction-level parallelism (ILP)**: several independent instructions from one thread executed at once.',

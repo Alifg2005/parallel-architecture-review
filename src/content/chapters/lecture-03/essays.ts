@@ -6,6 +6,10 @@ export const essays: EssayQuestion[] = [
     style: 'discuss',
     prompt: 'Why are we building parallel systems? Discuss the physical limits of transistor scaling and the software implications ("the end of the free lunch").',
     keyConcepts: ['Transistor density drove past gains', 'Power and heat chain', 'Unreliable processors', 'Moore\'s Law slowing', 'Free lunch is over', 'Software must be rewritten'],
+    shortAnswer: [
+      'Smaller, faster transistors raised power and heat until processors became unreliable, and transistor scaling is reaching physical limits. Manufacturers therefore moved to multi-core designs.',
+      '"End of the free lunch": programs no longer speed up automatically. Software must be rewritten with parallel programming techniques, so the challenge has moved from hardware to software.',
+    ],
     modelAnswer: [
       'Historically, performance increased mainly through rising transistor density. Smaller transistors made processors faster, but faster processors consume more power, more power produces more heat, and excessive heat makes processors unreliable. Moore\'s Law has guided the industry for decades, but many expect it to slow as silicon reaches physical limits.',
       'Manufacturers therefore turned to multi-core designs instead of ever faster single cores. This marks "the end of the free lunch": applications no longer speed up automatically when clock rates increase.',
@@ -19,6 +23,12 @@ export const essays: EssayQuestion[] = [
     style: 'define-explain',
     prompt: 'State and explain the goals of building parallel computers.',
     keyConcepts: ['Performance: execution time or throughput', 'Amdahl\'s Law', 'Power: 4N units at F/4 vs N at F', 'Cost efficiency, scalability, complexity', 'Dependability: redundancy in space'],
+    shortAnswer: [
+      '**Performance:** shorter execution time or higher throughput (limited by the serial part, Amdahl\'s Law).',
+      '**Lower power:** 4N units at F/4 use less power than N units at F for the same peak throughput.',
+      '**Cost efficiency, scalability, lower design complexity:** N simple replicated units are easier than one very fast unit.',
+      '**Dependability:** redundant execution detects or tolerates faults.',
+    ],
     modelAnswer: [
       'The **main goal** is better performance, either shorter execution time for one program or higher task throughput. A program\'s execution time is governed by Amdahl\'s Law (its serial part limits the gain).',
       '**Lower power:** 4N units running at F/4 consume less power than N units at F, while offering the same peak throughput. Slower units can run at lower voltage, and power rises steeply with frequency and voltage.',
@@ -32,6 +42,12 @@ export const essays: EssayQuestion[] = [
     style: 'compare-contrast',
     prompt: 'Compare instruction-level, data and task-level parallelism. For each, give the techniques used to exploit it, and relate them to the bit/instruction/task granularity levels.',
     keyConcepts: ['ILP: pipelining, OoO, speculation, VLIW', 'Data: SIMD vector/array', 'Task: multithreading, multiprocessing', 'Bit-level parallelism', 'Same vs separate instruction streams'],
+    shortAnswer: [
+      '**ILP:** different instructions from one stream in parallel; pipelining, out-of-order, speculative execution, VLIW.',
+      '**Data parallelism:** same operation on different data; SIMD (vector and array processing).',
+      '**Task-level parallelism:** different tasks/threads in parallel; multithreading and multiprocessing.',
+      'Granularity from fine to coarse: bit-level → instruction-level → task-level.',
+    ],
     modelAnswer: [
       '**Instruction-level parallelism** runs different instructions from the same stream in parallel. It is exploited by pipelining, out-of-order execution, speculative execution and VLIW.',
       '**Data parallelism** applies the same operation to different pieces of data. It is exploited by SIMD hardware: vector processing and array processing.',
@@ -45,6 +61,11 @@ export const essays: EssayQuestion[] = [
     style: 'compare-contrast',
     prompt: 'Compare shared-memory, distributed-memory and hybrid parallel architectures. What challenge does each create?',
     keyConcepts: ['Shared address space', 'Cache coherence (MESI)', 'Memory bandwidth bottleneck', 'Own memory per processor', 'Message passing (MPI)', 'Hybrid is most common'],
+    shortAnswer: [
+      '**Shared memory:** all cores use one memory; challenges are cache coherence (e.g. **MESI**) and memory bandwidth.',
+      '**Distributed memory:** each processor has its own memory; no cross-processor coherence, but explicit **message passing** (MPI) adds communication overhead.',
+      '**Hybrid:** networks of shared-memory nodes; faces both challenges (coherence inside a node, messages between nodes).',
+    ],
     modelAnswer: [
       '**Shared memory:** all cores or processors access the same memory (laptops, desktops, smartphones). Each core caches shared data, so a coherence protocol such as **MESI** must keep the copies consistent. As cores are added, the demand on **memory bandwidth** grows, and cores may stall if memory cannot keep up.',
       '**Distributed memory:** each processor has its own memory and communicates over a network (cloud computing, distributed rendering). No cache-coherence mechanism is needed across processors, but data must be exchanged explicitly through **message passing** such as MPI, which adds communication overhead.',
@@ -58,6 +79,10 @@ export const essays: EssayQuestion[] = [
     style: 'compare-contrast',
     prompt: 'Distinguish a multi-core processor from a multiprocessor system, and tightly coupled from loosely coupled multiprocessors.',
     keyConcepts: ['Multiple cores on one chip', 'Multiple physical processors', 'Shared resources', 'Tightly coupled = shared memory', 'Loosely coupled = own memory', 'NUMA'],
+    shortAnswer: [
+      '**Multi-core processor:** several cores on **one chip**, sharing memory and on-chip resources. **Multiprocessor:** several **physical processors** (each may be multi-core).',
+      '**Tightly coupled:** processors share memory; fast data sharing but must handle coherence and bandwidth. **Loosely coupled:** each has its own memory; no coherence needed, but data moves by message passing (MPI).',
+    ],
     modelAnswer: [
       'A **multi-core processor** places several cores on a **single chip**. They share the same physical memory and on-chip resources such as caches and I/O, and each core runs its own thread or process.',
       'A **multiprocessor system** contains multiple **physical processors**, each possibly multi-core. Each processor may have its own memory and cache, though some systems share memory.',
@@ -70,6 +95,10 @@ export const essays: EssayQuestion[] = [
     style: 'process',
     prompt: 'Describe how you would measure the speedup, efficiency and scalability of an OpenMP program. Illustrate with a numerical example.',
     keyConcepts: ['Sequential vs parallel run', 'Speedup = T1 / TN', 'Efficiency = S / N', 'Fair baseline: best-known algorithm', 'Scaling runs 1, 2, 4, 8 threads', 'Strong scaling'],
+    shortAnswer: [
+      '**Speedup** S = T₁ / T_N (compare with the best serial version). **Efficiency** E = S / N (1 = ideal). **Scalability:** rerun with 1, 2, 4, 8 … threads on a fixed problem (strong scaling) and watch efficiency.',
+      'Example: T₁ = 120 s, T₈ = 20 s → S = 6, E = 0.75. If T₁₆ = 15 s → S = 8, E = 0.5, so scaling is degrading.',
+    ],
     modelAnswer: [
       '**Speedup:** time the sequential version (without `#pragma omp parallel`), then the parallel version, and divide: S = T₁ / T_N. For fairness, compare against the best-known algorithm on each system, not a deliberately slow serial version.',
       '**Efficiency:** E = S / N. It ranges from 0 to 1, where 1 means all threads are fully used and lower values indicate overhead or load imbalance.',
@@ -83,6 +112,10 @@ export const essays: EssayQuestion[] = [
     style: 'discuss',
     prompt: 'Why do parallel systems use many kinds of processors (CPUs, GPUs, FPGAs, clusters)? Include how GPUs came to be.',
     keyConcepts: ['Task specialisation', 'Power efficiency (FPGA, CPU balance)', 'Heterogeneous HPC: CPU coordinates, GPU crunches', 'Innovation', 'GPU: many simple cores', 'Science plus video games'],
+    shortAnswer: [
+      'Different workloads suit different hardware: CPUs for general-purpose work and coordination, GPUs for data-parallel work, FPGAs for configurable, power-efficient specialised tasks. Mixing them runs each task on the best unit.',
+      'GPUs came from scientific computing\'s need for speed and the game industry\'s demand for real-time graphics, producing a cheap, massively parallel processor with many simple cores.',
+    ],
     modelAnswer: [
       'Different workloads suit different hardware. CPUs handle general-purpose work and balance performance with power. GPUs handle data-parallel work. FPGAs can be configured for a specific task, which makes them highly power-efficient.',
       'In HPC, mixing processor types lets each task run on the best-suited unit. For example, CPUs schedule and coordinate while GPUs perform the data crunching. New processor types keep appearing to optimise computations that general-purpose CPUs handle poorly.',
@@ -95,6 +128,10 @@ export const essays: EssayQuestion[] = [
     style: 'process',
     prompt: 'Explain how peak FLOPS is calculated for a core, a node and a whole system, and compute the node FLOPS for 8 cores at 2.5 GHz with 16 FLOPs per cycle.',
     keyConcepts: ['FLOPs per cycle', 'Cycles per second', 'Cores per node', 'Nodes per system', 'Racks × FLOPS_system', 'Peak vs measured'],
+    shortAnswer: [
+      'FLOPS_core = FLOPs/cycle × cycles/s; FLOPS_node = FLOPS_core × cores/node; FLOPS_system = FLOPS_node × nodes (× racks for a data centre).',
+      'Example: 16 × 2.5×10⁹ × 8 = 3.2×10¹¹ = **320 GFLOPS** per node (peak).',
+    ],
     modelAnswer: [
       'FLOPS measures floating-point operations per second and usually means **peak theoretical** performance. Measured FLOPS is the operation count divided by elapsed time.',
       'Per core: FLOPS_core = FLOPs/cycle × cycles/second. Multi-core adds a factor: FLOPS_node = FLOPs/cycle × cycles/second × cores/node. Adding nodes gives FLOPS_system = … × nodes/system. For a data centre, total = racks × FLOPS_system, assuming every rack is identical and balanced.',
@@ -108,6 +145,10 @@ export const essays: EssayQuestion[] = [
     prompt: 'A fixed-size problem is timed with 1, 2, 4, 8 and 16 threads, taking 64 s, 34 s, 18 s, 11 s and 8 s. Compute the speedup and efficiency for each thread count and comment on the program\'s strong scaling.',
     assumptions: ['Speedup S(N) = T(1) / T(N); efficiency E(N) = S(N) / N.'],
     keyConcepts: ['Speedup = T1 / TN', 'Efficiency = S / N', 'Strong scaling (fixed problem size)', 'Falling efficiency', 'Possible causes: overhead, serial parts'],
+    shortAnswer: [
+      'S/E: 2 → 1.88 / 0.94; 4 → 3.56 / 0.89; 8 → 5.82 / 0.73; 16 → 8.0 / 0.50.',
+      'Strong scaling is good up to 4 threads, then efficiency falls to 50% at 16, likely due to overhead, load imbalance or serial code. More threads would add little.',
+    ],
     modelAnswer: [
       '**2 threads:** S = 64/34 ≈ 1.88, E ≈ 0.94. **4 threads:** S = 64/18 ≈ 3.56, E ≈ 0.89. **8 threads:** S = 64/11 ≈ 5.82, E ≈ 0.73. **16 threads:** S = 64/8 = 8.0, E = 0.50.',
       'Under strong scaling the ideal is a time that halves each time the threads double (E = 1). Efficiency stays close to 1 up to 4 threads, then drops, and with 16 threads only half the potential is realised.',
@@ -121,6 +162,9 @@ export const essays: EssayQuestion[] = [
     style: 'complete-explanation',
     prompt: 'Complete the explanation by filling blanks [1]–[6]: "In a [1]-memory system, all cores access the same memory, and each core\'s caches must be kept consistent by a [2] protocol such as [3]. In a [4]-memory system, each processor has its own memory, so data is exchanged by [5], for example with [6]."',
     keyConcepts: ['Shared memory', 'Cache coherence', 'MESI', 'Distributed memory', 'Message passing', 'MPI'],
+    shortAnswer: [
+      '[1] **shared** · [2] **cache-coherence** · [3] **MESI** · [4] **distributed** · [5] **message passing** · [6] **MPI**.',
+    ],
     modelAnswer: [
       '[1] **shared**: laptops, desktops and smartphones are examples.',
       '[2] **cache-coherence**: it ensures every core sees the most up-to-date value of shared data.',

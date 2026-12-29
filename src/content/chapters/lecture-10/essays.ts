@@ -6,6 +6,12 @@ export const essays: EssayQuestion[] = [
     style: 'compare-contrast',
     prompt: 'Describe the four types of parallelism (bit-level, instruction-level, task and data-level), giving an example of each.',
     keyConcepts: ['Word size', '8-bit vs 16-bit addition', 'Pipelining / superscalar / out-of-order', 'Different tasks concurrently', 'Same operation on different data'],
+    shortAnswer: [
+      '**Bit-level:** larger word size, e.g. a 16-bit CPU adds 16-bit integers in one instruction instead of two.',
+      '**Instruction-level:** several instructions in progress inside one core (pipelining, superscalar, out-of-order).',
+      '**Task:** different tasks run concurrently, e.g. two threads computing different statistics with OpenMP `sections`.',
+      '**Data-level:** the same operation on different data, e.g. `parallel for` scaling every element, or two threads each summing half an array.',
+    ],
     modelAnswer: [
       '**Bit-level parallelism** processes more bits per operation by increasing the processor word size. An 8-bit processor needs two instructions to add two 16-bit integers (low byte, then high byte with carry), while a 16-bit processor needs one.',
       '**Instruction-level parallelism** keeps several instructions in progress at once inside the CPU, using pipelining (fetch, decode, execute, memory access and write-back of different instructions overlap), superscalar issue and out-of-order execution of independent instructions.',
@@ -20,6 +26,10 @@ export const essays: EssayQuestion[] = [
     style: 'discuss',
     prompt: 'Discuss the relationship between instruction-level parallelism and OpenMP. Does OpenMP exploit ILP directly? Why does hardware still matter to an OpenMP programmer?',
     keyConcepts: ['ILP is inside each core', 'Pipeline stages', 'OpenMP creates threads across cores', 'Task and data parallelism', 'Keeping cores and pipelines busy', 'Homogeneous / heterogeneous, sockets'],
+    shortAnswer: [
+      'ILP happens automatically inside each core (pipelining, superscalar, out-of-order); OpenMP does **not** control it.',
+      'OpenMP spreads threads across **cores** (task/data parallelism), and each thread still benefits from ILP. Hardware matters because work must match the machine: enough threads for the cores, the chip and socket layout, and evenly sized work so no core sits idle.',
+    ],
     modelAnswer: [
       'ILP is a low-level feature of each core: the pipeline overlaps the stages of consecutive instructions, and superscalar or out-of-order hardware runs independent instructions together. It happens automatically, without any directive.',
       'OpenMP does **not** control ILP directly. Directives such as `#pragma omp parallel for` create threads and spread work across **multiple cores**, which exploits task-level and data-level parallelism. Inside each core, that thread\'s instructions still benefit from ILP.',
@@ -32,6 +42,10 @@ export const essays: EssayQuestion[] = [
     style: 'compare-contrast',
     prompt: 'Compare task parallelism and data parallelism, and show how each is expressed in OpenMP.',
     keyConcepts: ['Different work vs same work', 'sections / section', 'parallel for', 'Splitting an array between cores', 'Different statistics on one array'],
+    shortAnswer: [
+      '**Task parallelism:** different functions at the same time, via `#pragma omp parallel sections` with one `#pragma omp section` per task (e.g. mean and range); limited by the number of tasks.',
+      '**Data parallelism:** the same operation on different data, via `#pragma omp parallel for` (e.g. doubling every element); scales with data size.',
+    ],
     modelAnswer: [
       '**Task parallelism** divides a program into different functional blocks that run at the same time. In OpenMP, `#pragma omp parallel sections` contains several `#pragma omp section` blocks, for example one computing the mean of an array and another its range, each run by a different thread.',
       '**Data parallelism** applies the same operation to different parts of the data. In OpenMP, `#pragma omp parallel for` gives each thread a share of the iterations, for example doubling every element of an array, or two threads each summing half of it.',
@@ -44,6 +58,10 @@ export const essays: EssayQuestion[] = [
     style: 'discuss',
     prompt: 'Why is scheduling considered a hard problem, and what practical approach follows from this? Relate static, dynamic and self-scheduling to OpenMP.',
     keyConcepts: ['Assigning tasks to processors', 'NP-hard', 'Explosive worst-case time', 'Good-enough solutions quickly', 'Static before run, dynamic during run', 'Self-scheduling'],
+    shortAnswer: [
+      'Optimal scheduling is almost always **NP-hard**: the time to find the best schedule explodes with the number of tasks.',
+      'So use methods that quickly give **reasonably good** schedules. **Static** = decided before running (`schedule(static)`); **dynamic** = decided during execution (`schedule(dynamic)`); **self-scheduling** = threads fetch their own next chunk (as in `dynamic` and `guided`).',
+    ],
     modelAnswer: [
       'Scheduling assigns tasks to processors in a particular order or at particular times. Almost any version of this problem is **NP-hard**: the worst-case time to find an optimal schedule grows so quickly (for example, doubling with each extra task) that even modest problems cannot be solved exactly in reasonable time.',
       'The practical approach is to stop seeking perfect schedules and use methods that **quickly** produce schedules that are **reasonably good most of the time**.',
@@ -56,6 +74,11 @@ export const essays: EssayQuestion[] = [
     style: 'advantages-limitations',
     prompt: 'Compare static, dynamic and guided loop scheduling in terms of overhead, workload balance and best use. Include default chunk sizes.',
     keyConcepts: ['Static: low overhead, imbalance risk', 'Dynamic: higher overhead, good balance', 'Guided: shrinking chunks, moderate overhead', 'Uniform vs variable work', 'Defaults: N/threads, 1, minimum 1'],
+    shortAnswer: [
+      '**Static:** assigned before the loop (default ≈ ⌈iterations ÷ threads⌉ per thread); minimal overhead, imbalance if costs vary; best for uniform work.',
+      '**Dynamic:** threads take chunks from a queue (default chunk 1); good balance, higher overhead per request; best for irregular work.',
+      '**Guided:** large chunks shrinking toward the minimum (default 1); fewer requests with balanced finish; suits work heavy early and lighter later.',
+    ],
     modelAnswer: [
       '**Static:** the iterations are divided before the loop, by default into one block of about ⌈iterations ÷ threads⌉ per thread. Overhead is minimal, but if iteration costs differ, some threads finish early and wait. It is best for uniform work.',
       '**Dynamic:** threads take chunks from a shared work queue as they become free, with a default chunk of 1. Load balance is good even for unpredictable work, but every visit to the queue costs synchronisation, so small chunks raise overhead.',
@@ -77,6 +100,10 @@ for (int i = 0; i < 8; i++) {
     printf("Thread <%d> executing %d\\n", tid, i);
 }`,
     keyConcepts: ['Chunks of 2 round-robin', 'T0 0–1 … T3 6–7', 'ordered prints in iteration order', 'Chunk 8 = single chunk', 'One busy thread'],
+    shortAnswer: [
+      '`static, 2`: T0 → 0, 1; T1 → 2, 3; T2 → 4, 5; T3 → 6, 7. The `ordered` block prints the lines in iteration order 0 → 7.',
+      'With chunk 8 there is a single chunk, so **T0 runs everything** and the parallelism is lost.',
+    ],
     modelAnswer: [
       'With `static, 2` the eight iterations form four chunks of two, dealt in thread order: thread 0 runs 0 and 1, thread 1 runs 2 and 3, thread 2 runs 4 and 5, and thread 3 runs 6 and 7.',
       'The `ordered` clause and the `#pragma omp ordered` block force the printing to happen in iteration order, so the output lists iterations 0 to 7 in sequence, each with its thread number.',
@@ -89,6 +116,11 @@ for (int i = 0; i < 8; i++) {
     style: 'trace-code',
     prompt: 'A program times the same array sum under `schedule(static, 100000)`, `schedule(dynamic, 100000)` and `schedule(guided, 100000)`. Explain what it measures, a common mistake in writing such a benchmark, and what results you would expect.',
     keyConcepts: ['Uniform workload (all 1s)', 'reduction(+:sum)', 'omp_get_wtime', 'Reset the accumulator', 'Static expected fastest for uniform work'],
+    shortAnswer: [
+      'It measures **scheduling overhead**: the work per iteration is identical, so only the schedule differs.',
+      'Common mistake: not resetting `sum` to 0 before each timed loop (sums accumulate: 1M, 2M, 3M); a huge local array can also overflow the stack (make it static/global).',
+      'Expected: static is fastest or equal (no queue traffic); with 100,000-iteration chunks the differences are small.',
+    ],
     modelAnswer: [
       'The array holds one million elements, all set to 1, so every iteration does identical work. Each run uses `parallel for … reduction(+:sum)` and is timed with `omp_get_wtime()`. Because only the schedule changes, the time differences reflect **scheduling overhead**.',
       'A common mistake is to reuse `sum` without resetting it to 0 before each timed loop. The timings would still be measured, but the printed sums would accumulate (1,000,000, then 2,000,000, then 3,000,000) and look wrong. Allocating a million-element local array can also overflow the stack, so it should be static or global.',
@@ -110,6 +142,10 @@ for (int i = 0; i < 10; i++) {
     codeLanguage: 'c',
     assumptions: ['The team really has 3 threads.'],
     keyConcepts: ['Chunks of 3, round-robin', 'Wrap-around chunk {9}', 'ordered forces iteration order', 'Unequal work per thread'],
+    shortAnswer: [
+      'Chunks {0,1,2} → T0, {3,4,5} → T1, {6,7,8} → T2, {9} → T0. Printed in order: `Thread <0> executing 0`, `<0> 1`, `<0> 2`, `<1> 3`, `<1> 4`, `<1> 5`, `<2> 6`, `<2> 7`, `<2> 8`, `<0> 9`.',
+      'T0 runs 4 iterations; T1 and T2 run 3 each.',
+    ],
     modelAnswer: [
       'Chunks: {0,1,2} → T0, {3,4,5} → T1, {6,7,8} → T2, then {9} wraps around to T0.',
       'Because the printing is inside an `ordered` block, the lines appear in iteration order: `Thread <0> executing 0`, `<0> 1`, `<0> 2`, `<1> 3`, `<1> 4`, `<1> 5`, `<2> 6`, `<2> 7`, `<2> 8`, `<0> 9`.',
@@ -134,6 +170,10 @@ for (int i = 0; i < 10; i++) {
 printf("mean = %f, max = %f\\n", mean, max);`,
     codeLanguage: 'c',
     keyConcepts: ['parallel sections', 'One #pragma omp section per task', 'Task parallelism', 'Implicit barrier before printing'],
+    shortAnswer: [
+      '(1) `parallel sections` (2) `#pragma omp section` (3) `#pragma omp section`.',
+      'This is **task parallelism**: different operations on the same data; the implicit barrier ensures both results are ready before `printf`.',
+    ],
     modelAnswer: [
       '**(1)** `parallel sections` creates a team and declares a block of independent sections.',
       '**(2)** and **(3)** `#pragma omp section`. Each marks one task, which can be run by a different thread.',
@@ -158,6 +198,10 @@ for (int i = 0; i < N; i++)
     codeLanguage: 'c',
     assumptions: ['N is large (for example 10,000) and work(i) takes time proportional to i.'],
     keyConcepts: ['Static gives contiguous blocks', 'Last block is the heaviest', 'Imbalance', 'Dynamic balances on demand', 'Per-chunk overhead', 'Middle ground: larger chunk or guided'],
+    shortAnswer: [
+      '**A (static):** contiguous quarters, so the last thread gets the most expensive iterations (≈ 7× the first): low overhead but heavy **load imbalance**.',
+      '**B (dynamic, 1):** one iteration at a time, so work evens out, but there is a queue request every iteration (highest overhead). B is usually faster here; `dynamic, 16` or `guided` keeps the balance with less overhead.',
+    ],
     modelAnswer: [
       '**Version A (static):** each thread gets one contiguous quarter of the iterations. The last quarter holds the most expensive iterations, so the last thread has far more work. Its block costs about 7 times as much as the first thread\'s. The other threads finish early and wait at the implied barrier. Overhead is minimal, but **load imbalance** dominates.',
       '**Version B (dynamic, 1):** threads take one iteration at a time as they become free, so the total work evens out. The cost is a request to the shared work queue for **every** iteration, which is the highest scheduling overhead.',

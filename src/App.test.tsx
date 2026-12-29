@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from './App';
 import { THEME_KEY } from './lib/theme';
 import { chapters, getCourseScope } from './content/registry';
 import { PROGRESS_KEY } from './lib/progress';
+import { SETTINGS_KEY, resetSettingsCache } from './lib/settings';
 
 function renderAt(path: string) {
   return render(
@@ -60,14 +61,49 @@ describe('routes', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(4);
   });
 
-  it('renders lecture essays with hidden model answers that can be revealed', async () => {
+  it.each(chapters.map((c) => [c.meta.id, c] as const))(
+    '%s: Instant Feedback quiz and short/detailed essay answers work',
+    async (id, chapter) => {
+      const user = userEvent.setup();
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ instantFeedback: true }));
+      resetSettingsCache();
+      const { unmount } = renderAt(`/lectures/${id}/quiz`);
+      expect(screen.getByText(/Instant Feedback is on/)).toBeInTheDocument();
+      const q = chapter.quiz[0]!;
+      await user.click(screen.getAllByRole('radio')[q.answer]!);
+      expect(screen.getByRole('region', { name: 'Answer feedback' })).toHaveTextContent('Correct');
+      unmount();
+
+      renderAt(`/lectures/${id}/essays`);
+      // Every short answer is visible straight away; every detailed answer starts collapsed.
+      const shorts = screen.getAllByRole('region', { name: 'Short answer' });
+      expect(shorts).toHaveLength(chapter.essays.length);
+      chapter.essays.forEach((e, i) =>
+        expect(shorts[i]!.textContent!.replace(/`/g, '')).toContain(e.shortAnswer[0]!.replace(/\*\*|`/g, '').slice(0, 30)),
+      );
+      expect(screen.queryByRole('region', { name: 'Detailed answer' })).not.toBeInTheDocument();
+      const toggles = screen.getAllByRole('button', { name: 'Show detailed answer' });
+      expect(toggles).toHaveLength(chapter.essays.length);
+      await user.click(toggles[0]!);
+      expect(screen.getAllByRole('region', { name: 'Detailed answer' })).toHaveLength(1);
+    },
+  );
+
+  it('the quiz page describes the standard flow by default', () => {
+    renderAt('/lectures/lecture-01/quiz');
+    expect(screen.getByText(/Answers and explanations appear after you submit/)).toBeInTheDocument();
+  });
+
+  it('shows lecture essays with short answers immediately and no reveal step', async () => {
     const user = userEvent.setup();
     renderAt('/lectures/lecture-04/essays');
-    const reveal = screen.getAllByRole('button', { name: 'Reveal model answer' });
-    expect(reveal.length).toBeGreaterThanOrEqual(5);
-    expect(screen.queryByRole('region', { name: 'Model answer' })).not.toBeInTheDocument();
-    await user.click(reveal[0]!);
-    expect(screen.getByRole('region', { name: 'Model answer' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Reveal model answer/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('region', { name: 'Short answer' }).length).toBeGreaterThanOrEqual(5);
+    const toggle = screen.getAllByRole('button', { name: 'Show detailed answer' })[0]!;
+    await user.click(toggle);
+    expect(screen.getByRole('region', { name: 'Detailed answer' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Hide detailed answer' }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Detailed answer' })).not.toBeInTheDocument());
   });
 
   it('essay index can filter by lecture', async () => {

@@ -60,4 +60,38 @@ describe('quizReducer', () => {
     s = quizReducer(s, { type: 'retry' });
     expect(s).toEqual(initialQuizState(20));
   });
+
+  it('instant feedback: checks and locks an answer as soon as it is chosen', () => {
+    let s = quizReducer(initialQuizState(20), { type: 'select', question: 3, option: 2, check: true });
+    expect(s.selections[3]).toBe(2);
+    expect(s.revealed[3]).toBe(true);
+    expect(s.revealed.filter(Boolean)).toHaveLength(1);
+    const locked = quizReducer(s, { type: 'select', question: 3, option: 0, check: true });
+    expect(locked).toBe(s);
+    // Still locked if the mode is switched off afterwards.
+    s = quizReducer(s, { type: 'select', question: 3, option: 0 });
+    expect(s.selections[3]).toBe(2);
+  });
+
+  it('standard mode: answers stay changeable and nothing is revealed', () => {
+    let s = quizReducer(initialQuizState(20), { type: 'select', question: 0, option: 1 });
+    s = quizReducer(s, { type: 'select', question: 0, option: 3 });
+    expect(s.selections[0]).toBe(3);
+    expect(s.revealed.some(Boolean)).toBe(false);
+  });
+
+  it('reveal only checks answered questions', () => {
+    let s = initialQuizState(20);
+    s = quizReducer(s, { type: 'reveal', question: 5 });
+    expect(s.revealed[5]).toBe(false);
+    s = quizReducer(s, { type: 'select', question: 5, option: 0 });
+    s = quizReducer(s, { type: 'reveal', question: 5 });
+    expect(s.revealed[5]).toBe(true);
+  });
+
+  it('retry clears checked answers too', () => {
+    let s = quizReducer(initialQuizState(20), { type: 'select', question: 0, option: 1, check: true });
+    s = quizReducer(s, { type: 'retry' });
+    expect(s.revealed.some(Boolean)).toBe(false);
+  });
 });
